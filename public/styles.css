@@ -299,45 +299,44 @@ body {
   gap: 8px;
 }
 
-/* Dictionary + Speech Editorial Title */
+/* Futuristic EvoPhonetic Title */
 .hero-title {
   margin: 0;
+  font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
   display: inline-flex;
   align-items: baseline;
-  gap: 2px;
-  line-height: 1.04;
+  gap: 0;
+  line-height: 1.02;
+  letter-spacing: -1.8px;
 }
 
 .title-evo {
-  font-family: "Fraunces", Georgia, serif;
-  font-style: italic;
   font-weight: 700;
-  font-size: clamp(44px, 4.1vw, 66px);
-  letter-spacing: -1.6px;
-  background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 52%, #e0f2fe 100%);
+  font-size: clamp(42px, 3.9vw, 62px);
+  letter-spacing: -2px;
+  background: linear-gradient(135deg, #2d7bff 0%, #38bdf8 55%, #e0f2fe 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 6px 24px rgba(45, 123, 255, 0.3));
+  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.35));
 }
 
 .title-phonetic {
-  font-family: "Plus Jakarta Sans", sans-serif;
-  font-weight: 600;
-  font-size: clamp(36px, 3.2vw, 52px);
-  letter-spacing: -1.2px;
-  color: var(--fg);
+  font-weight: 500;
+  font-size: clamp(42px, 3.9vw, 62px);
+  letter-spacing: -1.8px;
+  color: #f1f6ff;
+  text-shadow: 0 0 22px rgba(45, 123, 255, 0.16);
 }
 
-.phonetic-ipa {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 13px;
-  letter-spacing: 0.6px;
-  color: #7da8db;
-  background: rgba(15, 23, 39, 0.65);
-  border: 1px solid rgba(106, 174, 255, 0.18);
-  padding: 5px 14px;
-  border-radius: 999px;
+.hero-tagline {
+  margin: 4px 0 0;
+  max-width: 310px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-weight: 450;
+  color: #8ca4c7;
+  letter-spacing: 0.15px;
 }
 
 /* Right Column: Traveling Blue Border Beams around Workspace */
@@ -936,12 +935,14 @@ pre,
     align-items: flex-start;
   }
 
-  .title-evo {
-    font-size: 32px;
+  .title-evo,
+  .title-phonetic {
+    font-size: 29px;
   }
 
-  .title-phonetic {
-    font-size: 26px;
+  .hero-tagline {
+    font-size: 12px;
+    max-width: none;
   }
 
   .details {
@@ -1015,7 +1016,7 @@ pre,
     padding: 6px 8px;
   }
 
-  .phonetic-ipa {
+  .hero-tagline {
     display: none;
   }
 }
