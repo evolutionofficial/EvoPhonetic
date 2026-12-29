@@ -1,0 +1,63 @@
+# EvoPhonetic multilingual engine v2 — integration handoff
+
+Engine-only branch: `engine/multilingual-v2`. The UI, existing service worker, legacy engine, and Cloudflare configuration are deliberately unchanged. Gemini/Antigravity owns integration, visual choices, merge, and deployment.
+
+## Reproducible build
+
+From the repository root, with Node 20+:
+
+```sh
+npm --prefix engine-build ci
+npm --prefix engine-build run build
+npm test
+```
+
+The build produces ignored static assets in `public/engine-v2/vendor/` from an exact dependency lock. It is required before publishing `public/`. If using Cloudflare Pages Git integration, set the build command to the first two commands joined by `&&`, output directory to `public`. If deploying via Wrangler, run the build locally first. Do not publish node_modules. Assets are lazy-loaded, roughly 40 MB total for all languages combined (shared phonemizer pack and Japanese dictionary dominate). There are no runtime CDN, server, AI, API-key, or paid requests.
+
+## UI contract
+
+Import the new engine, not the legacy synchronous converter:
+
+```js
+import {
+  LANGUAGES, convertText, detectLanguage,
+  prepareLanguage, prepareOffline, isOfflineReady, getOfflineAssets
+} from './engine-v2/index.js';
+
+const options = LANGUAGES.map(({id,label,locale,note,tone}) =>
+  ({value:id, label, locale, note, tone}));
+const result = await convertText(sourceText, selectedLanguage, {
+  tones: false, hyphen: true, markStress: false,
+  // mode: 'singing' // suppress tones/stress; hyphen off unless explicitly set
+});
+// result.plain = pronunciation respelled for an Indonesian reader
+// result.roman / result.standard = source pronunciation (depends on language: IPA,
+// Pinyin, Jyutping, ARPAbet, RR-like Korean, Japanese Hepburn, or church Latin)
+// result.unknown = unresolved words or symbols; do not hide their warning
+// result.warnings = limitations for this conversion
+// result.language = canonical language ID; result.engine = backend
+```
+
+`convertText` is async. Show a loading state, catch errors and retain input. Use a request-generation token so results of older async conversions cannot overwrite newer input. Manual language selection is necessary for Latin script and ambiguous scripts; auto detection is only a conservative script heuristic. Use `LANGUAGES` as the single source of selectable IDs, locale and labels. Prioritize entries with priority 1. `getLanguage(id)` and `prepareLanguage(id)` are also available. Preserve existing TTS UI, but use the selected language's locale (and browser voice matching if desired). The engine does NOT synthesize audio; speechSynthesis offline availability depends on installed local voices and browser/OS. Do not claim a network voice works offline. `voice.localService` can help choose installed voices.
+
+## Offline PWA integration
+
+The conversion runs entirely on-device after the required static assets are downloaded. Browser first visit and asset installation require connectivity. The existing service worker must be extended by Gemini to serve the new engine's assets from the named cache offline. For example, handle same-origin engine/data GET requests by checking `caches.match(event.request)` before fetching, using a network fallback; preserve normal navigation/version invalidation. Keep `evophonetic-engine-v2-assets` when removing old shell caches. Cache the HTML, CSS, JS entry, manifest and icons in the shell cache separately. Do not precache all 40 MB automatically.
+
+```js
+// User opts into downloading the languages they want, after SW controls the page.
+await prepareOffline(['en','en-gb','ko','th','ja','fr','de','nl','ru','ar','tr'], {
+  onProgress: ({done,total}) => { /* display progress */ }
+});
+const engineAssetsReady = await isOfflineReady(['ko','th','ja']);
+```
+
+`isOfflineReady` verifies asset cache presence, not whether the shell/SW or TTS is offline-ready. Before showing an offline-ready badge, confirm active service worker control and app-shell cache too. Check actual offline app behavior (DevTools offline + hard reload), including read of WASM and Japanese dictionary files. Cache Storage can be evicted by the browser; provide a redownload option. `getOfflineAssets(ids)` returns same-origin absolute URLs including shared dependencies, allowing SW integration. Correct MIME for JavaScript modules, no extra compression of .gz dictionary assets by app code.
+
+## Coverage and quality
+
+All registry entries have representative smoke samples in `languages.js` and automated tests. Offline conversion is not an AI translation model. It is a dictionary, contextual rules, and phoneme mapping pipeline. No phonetic respelling can be 100% identical to natural speech. Korean G2P handles sound changes; Japanese morphology handles many contextual Kanji readings; Thai dictionary has 14,765 entries and marks unknown words; Arabic MSA unvowelled words outside the small curated lexicon are explicitly marked as approximate. Other languages use the local eSpeak NG pronunciation rules, with known accent and approximations; proper names, loanwords and homographs may need correction. Legacy US English/Mandarin/Cantonese retain the original dictionaries. Latin classical and Roman church pronunciation are separate. No guarantees of native accent, pitch accent, exact stress or breath/phrasing. Tone and stress indicators are learning aids, not universal standardized transcription. In Indonesian respelling: é = closed/front e, e = pepet (approx.), th/dh = English-type dental sounds where relevant, kh = dorsal friction, zh = voiced counterpart of sy, eu approximates front/central vowels, double vowels indicate length; nasal French ang/eng/ong approximate nasal vowels (do not pronounce full ng).
+
+## Dependencies and redistribution
+
+`engine-build/package-lock.json` locks ephone/eSpeak NG (GPL-3.0-or-later), korean-pronunciation/g2pK (Apache-2.0), and Kuromoji (Apache-2.0 incl. IPADIC notice); the build copies license notices and source references into `public/engine-v2/vendor/licenses/`. Thai corpus attribution and CC BY-SA 3.0 are in `public/engine-v2/data/THAI-NOTICE.txt`. Retain these notices, exact source and reproducible build recipe, and make corresponding GPL source available with redistributed engine assets. Gemini should preserve license links in its credits UI and check redistribution license compatibility before release.
