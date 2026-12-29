@@ -175,7 +175,21 @@
             <span>Penanda nada</span>
           </label>
         </div>
+
+        <form id="lrc-form" class="lrc-search" role="search" autocomplete="off">
+          <label class="sr" for="lrc-query">Cari lirik LRCLIB</label>
+          <input id="lrc-query" type="search" placeholder="Cari lagu / artis (LRCLIB)…" spellcheck="false">
+          <button id="lrc-btn" class="lrc-submit" type="submit">Cari</button>
+        </form>
       </div>
+
+      <section id="lrc-panel" class="lrc-panel hidden" aria-live="polite" aria-label="Hasil pencarian lirik LRCLIB">
+        <div class="lrc-panel-head">
+          <span id="lrc-status">Hasil pencarian LRCLIB</span>
+          <button id="lrc-close" class="ghost" type="button" aria-label="Tutup panel pencarian">Tutup ×</button>
+        </div>
+        <div id="lrc-results" class="lrc-results"></div>
+      </section>
 
       <div class="panels">
         <article class="panel source">
