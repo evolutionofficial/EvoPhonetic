@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#030508">
+  <meta name="theme-color" content="#020408">
   <meta name="description" content="EvoPhonetic">
   <title>EvoPhonetic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-192.png">
@@ -37,116 +40,146 @@
       <div class="hero-logo-wrap">
         <svg class="hero-logo-svg" viewBox="0 0 100 100" role="img" aria-label="Logo Evolution">
           <defs>
-            <radialGradient id="evoDiscGrad" cx="35%" cy="30%" r="72%">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="65%" stop-color="#c6d1e0"/>
-              <stop offset="100%" stop-color="#7c8ca3"/>
-            </radialGradient>
-            <linearGradient id="evoRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#eaf1fa"/>
-              <stop offset="55%" stop-color="#b4c3d8"/>
-              <stop offset="100%" stop-color="#7c93b5"/>
+            <linearGradient id="evoRingFlow1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff">
+                <animate attributeName="stop-color" values="#ffffff;#60a5fa;#2d7bff;#e0f2fe;#ffffff" dur="7s" repeatCount="indefinite"/>
+              </stop>
+              <stop offset="50%" stop-color="#38bdf8">
+                <animate attributeName="stop-color" values="#38bdf8;#ffffff;#93c5fd;#2563eb;#38bdf8" dur="7s" repeatCount="indefinite"/>
+              </stop>
+              <stop offset="100%" stop-color="#2d7bff">
+                <animate attributeName="stop-color" values="#2d7bff;#e0f2fe;#38bdf8;#ffffff;#2d7bff" dur="7s" repeatCount="indefinite"/>
+              </stop>
             </linearGradient>
+
+            <linearGradient id="evoRingFlow2" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#7dd3fc">
+                <animate attributeName="stop-color" values="#7dd3fc;#2563eb;#ffffff;#38bdf8;#7dd3fc" dur="9s" repeatCount="indefinite"/>
+              </stop>
+              <stop offset="50%" stop-color="#ffffff">
+                <animate attributeName="stop-color" values="#ffffff;#38bdf8;#bae6fd;#2d7bff;#ffffff" dur="9s" repeatCount="indefinite"/>
+              </stop>
+              <stop offset="100%" stop-color="#1d4ed8">
+                <animate attributeName="stop-color" values="#1d4ed8;#93c5fd;#2d7bff;#ffffff;#1d4ed8" dur="9s" repeatCount="indefinite"/>
+              </stop>
+            </linearGradient>
+
+            <radialGradient id="evoDiscGrad" cx="34%" cy="28%" r="76%">
+              <stop offset="0%" stop-color="#ffffff">
+                <animate attributeName="stop-color" values="#ffffff;#f0f9ff;#e0f2fe;#ffffff" dur="6s" repeatCount="indefinite"/>
+              </stop>
+              <stop offset="55%" stop-color="#bfdbfe">
+                <animate attributeName="stop-color" values="#bfdbfe;#93c5fd;#dbeafe;#bfdbfe" dur="6s" repeatCount="indefinite"/>
+              </stop>
+              <stop offset="100%" stop-color="#2563eb">
+                <animate attributeName="stop-color" values="#2563eb;#1d4ed8;#3b82f6;#2563eb" dur="6s" repeatCount="indefinite"/>
+              </stop>
+            </radialGradient>
           </defs>
 
-          <!-- Outer spinning rings (matching Evo Studio Logo.h) -->
+          <!-- Outer spinning rings with animated blue-white gradient -->
           <g class="evo-rings evo-rings-outer">
-            <path d="M 96.29 58.16 A 47.0 47.0 0 1 1 61.61 4.46" fill="none" stroke="url(#evoRingGrad)" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M 96.29 58.16 A 47.0 47.0 0 1 1 61.61 4.46" fill="none" stroke="url(#evoRingFlow1)" stroke-width="2.5" stroke-linecap="round"/>
           </g>
           <g class="evo-rings evo-rings-mid">
-            <path d="M 12.76 71.50 A 43.0 43.0 0 1 1 73.75 85.84" fill="none" stroke="url(#evoRingGrad)" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M 12.76 71.50 A 43.0 43.0 0 1 1 73.75 85.84" fill="none" stroke="url(#evoRingFlow2)" stroke-width="2.5" stroke-linecap="round"/>
           </g>
           <g class="evo-rings evo-rings-inner">
-            <path d="M 72.37 81.95 A 39.0 39.0 0 1 1 79.65 24.67" fill="none" stroke="url(#evoRingGrad)" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M 72.37 81.95 A 39.0 39.0 0 1 1 79.65 24.67" fill="none" stroke="url(#evoRingFlow1)" stroke-width="2.5" stroke-linecap="round"/>
           </g>
 
-          <!-- Static inner silver ring & metallic E plate -->
-          <circle cx="50" cy="50" r="30" fill="none" stroke="#c3cfdf" stroke-width="3.6"/>
-          <circle cx="50" cy="50" r="24.5" fill="url(#evoDiscGrad)" stroke="#ecf1fa" stroke-width="1"/>
-          <rect x="37" y="36.5" width="26" height="5.5" rx="1" fill="#0b0f16"/>
-          <path d="M 37 45.5 L 63 45.5 L 63 51 L 43 51 L 43 57.5 L 63 57.5 L 63 63 L 37 63 Z" fill="#0b0f16"/>
+          <!-- Static inner ring & blue-white animated metallic E plate -->
+          <circle cx="50" cy="50" r="30" fill="none" stroke="url(#evoRingFlow2)" stroke-width="3.6"/>
+          <circle cx="50" cy="50" r="24.5" fill="url(#evoDiscGrad)" stroke="#eff6ff" stroke-width="1"/>
+          <rect x="37" y="36.5" width="26" height="5.5" rx="1" fill="#060c18"/>
+          <path d="M 37 45.5 L 63 45.5 L 63 51 L 43 51 L 43 57.5 L 63 57.5 L 63 63 L 37 63 Z" fill="#060c18"/>
         </svg>
       </div>
-      <h1 class="hero-title"><b>Evo</b><span>Phonetic</span></h1>
-      <footer class="hero-foot">
-        <a href="/credits.html">Kamus &amp; lisensi</a>
-      </footer>
+
+      <div class="brand-lockup">
+        <h1 class="hero-title">
+          <span class="title-evo">Evo</span><span class="title-phonetic">Phonetic</span>
+        </h1>
+        <div class="phonetic-ipa" aria-hidden="true">/ˈiː.voʊ · fəˈnɛt.ɪk/</div>
+      </div>
     </aside>
 
     <section class="right-col">
-      <section class="workspace">
-        <div class="toolbar">
-          <div class="toolbar-left">
-            <div class="language">
-              <label class="sr" for="language">Bahasa sumber</label>
-              <select id="language" aria-label="Bahasa sumber">
-                <option value="auto">Otomatis detect language</option>
-                <option value="en">Inggris · US</option>
-                <option value="zh">Mandarin</option>
-                <option value="yue">Kanton</option>
-              </select>
-            </div>
-            <label class="switch hidden" id="tones-wrap" title="Tampilkan angka nada Mandarin/Kanton">
-              <input type="checkbox" id="tones">
-              <span>Penanda nada</span>
-            </label>
-          </div>
-
-          <button id="convert" class="primary" type="button" disabled>Konversi <span>→</span></button>
-        </div>
-
-        <div class="panels">
-          <article class="panel source">
-            <div class="panelhead">
-              <div class="panel-title">
-                <span class="index-label">TEKS ASLI</span>
-                <span id="detected" class="pill">Auto</span>
-              </div>
-              <div class="mini-actions">
-                <button id="paste" class="ghost" type="button">Tempel</button>
-                <button id="example" class="ghost" type="button">Contoh</button>
-                <button id="clear" class="ghost" type="button">Hapus</button>
-              </div>
-            </div>
-            <label class="sr" for="source">Teks asli</label>
-            <textarea id="source" spellcheck="false" placeholder="Tempel lirik atau teks di sini…"></textarea>
-            <div class="panel-foot">
-              <span id="char-count">0 karakter</span>
-              <div class="foot-actions">
-                <button id="speak" class="ghost" type="button" disabled>▶ Dengarkan</button>
-                <label class="sr" for="rate">Kecepatan suara</label>
-                <select id="rate" title="Kecepatan suara">
-                  <option value="0.65">0,65×</option>
-                  <option value="0.85">0,85×</option>
-                  <option value="1" selected>1×</option>
+      <div class="workspace-frame">
+        <section class="workspace">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div class="language">
+                <label class="sr" for="language">Bahasa sumber</label>
+                <select id="language" aria-label="Bahasa sumber">
+                  <option value="auto">Otomatis detect language</option>
+                  <option value="en">Inggris · US</option>
+                  <option value="zh">Mandarin</option>
+                  <option value="yue">Kanton</option>
                 </select>
               </div>
+              <label class="switch hidden" id="tones-wrap" title="Tampilkan angka nada Mandarin/Kanton">
+                <input type="checkbox" id="tones">
+                <span>Penanda nada</span>
+              </label>
             </div>
-          </article>
 
-          <article class="panel result">
-            <div class="panelhead">
-              <div class="panel-title">
-                <span class="index-label">HASIL</span>
-                <span class="pill output-pill">FONETIK</span>
-              </div>
-              <div class="mini-actions">
-                <button id="copy" class="ghost copy" type="button" disabled>Salin</button>
-              </div>
-            </div>
-            <label class="sr" for="output">Hasil fonetik</label>
-            <textarea id="output" spellcheck="false" placeholder="Hasil konversi muncul di sini…"></textarea>
-            <div class="panel-foot">
-              <span id="result-info">Hasil dapat diedit langsung</span>
-              <button id="download" class="ghost" type="button" disabled>Unduh .txt</button>
-            </div>
-          </article>
-        </div>
+            <button id="convert" class="primary" type="button" disabled>Konversi <span>→</span></button>
+          </div>
 
-        <div class="actionbar">
-          <div class="helper" id="conversion-note">Memuat kamus lokal…</div>
-        </div>
-      </section>
+          <div class="panels">
+            <article class="panel source">
+              <div class="panelhead">
+                <div class="panel-title">
+                  <span class="index-label">TEKS ASLI</span>
+                  <span id="detected" class="pill">Auto</span>
+                </div>
+                <div class="mini-actions">
+                  <button id="paste" class="cta-btn cta-paste" type="button">Tempel</button>
+                  <button id="example" class="ghost" type="button">Contoh</button>
+                  <button id="clear" class="ghost" type="button">Hapus</button>
+                </div>
+              </div>
+              <label class="sr" for="source">Teks asli</label>
+              <textarea id="source" spellcheck="false" placeholder="Tempel lirik atau teks di sini…"></textarea>
+              <div class="panel-foot">
+                <span id="char-count">0 karakter</span>
+                <div class="foot-actions">
+                  <button id="speak" class="ghost" type="button" disabled>▶ Dengarkan</button>
+                  <label class="sr" for="rate">Kecepatan suara</label>
+                  <select id="rate" title="Kecepatan suara">
+                    <option value="0.65">0,65×</option>
+                    <option value="0.85">0,85×</option>
+                    <option value="1" selected>1×</option>
+                  </select>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel result">
+              <div class="panelhead">
+                <div class="panel-title">
+                  <span class="index-label">HASIL</span>
+                  <span class="pill output-pill">FONETIK</span>
+                </div>
+                <div class="mini-actions">
+                  <button id="copy" class="cta-btn cta-copy" type="button" disabled>Salin</button>
+                </div>
+              </div>
+              <label class="sr" for="output">Hasil fonetik</label>
+              <textarea id="output" spellcheck="false" placeholder="Hasil konversi muncul di sini…"></textarea>
+              <div class="panel-foot">
+                <span id="result-info">Hasil dapat diedit langsung</span>
+                <button id="download" class="ghost" type="button" disabled>Unduh .txt</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="actionbar">
+            <div class="helper" id="conversion-note">Memuat kamus lokal…</div>
+          </div>
+        </section>
+      </div>
 
       <section class="details">
         <details id="roman-detail">

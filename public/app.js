@@ -64,21 +64,6 @@ function syncModeButtons() {
   }
 }
 
-function autoGrow() {
-  const isWide = window.matchMedia('(min-width: 821px)').matches;
-  source.style.height = 'auto';
-  output.style.height = 'auto';
-  if (isWide) {
-    const h = Math.max(source.scrollHeight, output.scrollHeight);
-    const px = h > 0 ? `${h}px` : '';
-    source.style.height = px;
-    output.style.height = px;
-  } else {
-    if (source.scrollHeight > 0) source.style.height = `${source.scrollHeight}px`;
-    if (output.scrollHeight > 0) output.style.height = `${output.scrollHeight}px`;
-  }
-}
-
 function update() {
   const lang = currentLang();
   $('detected').textContent = language.value === 'auto'
@@ -103,7 +88,6 @@ function update() {
   safeSave('evo-settings', { lang: language.value, tones: tones.checked, mode });
   safeSave('evo-source', source.value);
   updateVoice();
-  autoGrow();
 }
 
 function run() {
@@ -178,7 +162,6 @@ $('singing').onclick = () => setMode('singing');
 $('reading').onclick = () => setMode('reading');
 source.addEventListener('input', update);
 output.addEventListener('input', update);
-window.addEventListener('resize', autoGrow);
 
 language.addEventListener('change', () => {
   update();
