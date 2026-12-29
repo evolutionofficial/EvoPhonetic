@@ -29,7 +29,8 @@ const finals={aa:'a',aai:'ai',aau:'au',aam:'am',aan:'an',aang:'ang',aap:'ap',aat
 return suffixTone((starts[o]||'')+(finals[f]||f),t,show)}
 const ARPA_MAP={AA:'a',AE:'a',AH:'e',AO:'o',AW:'au',AY:'ai',B:'b',CH:'c',D:'d',DH:'dh',EH:'é',ER:'er',EY:'ei',F:'f',G:'g',HH:'h',IH:'i',IY:'ii',JH:'j',K:'k',L:'l',M:'m',N:'n',NG:'ng',OW:'ou',OY:'oi',P:'p',R:'r',S:'s',SH:'sy',T:'t',TH:'th',UH:'u',UW:'uu',V:'v',W:'w',Y:'y',Z:'z',ZH:'zh'};
 const VOWEL=new Set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW'.split(' ')), clusters=new Set('PL PR BL BR TR DR KL KR GL GR FL FR THR SH R L S P T K B D G ST SP SK SL SM SN SW TW KW STR SPR SKR SPL SKW'.split(' '));
-export function readDict(text){const d=new Map;for(const ln of text.split('\n')){let i=ln.indexOf('\t');if(i>0)d.set(ln.slice(0,i),ln.slice(i+1))}return d}
+// Normalize Windows CRLF, Unix LF and legacy CR before reading dictionary rows.
+export function readDict(text){const d=new Map;for(const ln of text.split(/\r\n|\n|\r/)){let row=ln.replace(/^\uFEFF/,'');let i=row.indexOf('\t');if(i>0)d.set(row.slice(0,i),row.slice(i+1))}return d}
 function decodeArpa(s,index){return [...s.matchAll(/([A-Za-z])(\d?)/g)].map(m=>({p:index.arpa[index.symbol.indexOf(m[1])],s:m[2]})).filter(x=>x.p)}
 function splitEnglish(phones){let v=[];phones.forEach((p,i)=>{if(VOWEL.has(p.p))v.push(i)});let cuts=[];for(let j=0;j<v.length-1;j++){let l=v[j]+1,r=v[j+1],n=r-l;if(n===0){cuts.push(r);continue}let max=Math.min(n,3),take=1;for(let k=max;k>=2;k--)if(clusters.has(phones.slice(r-k,r).map(x=>x.p).join(''))){take=k;break}cuts.push(r-take)}let groups=[],start=0;for(let cut of [...cuts,phones.length]){groups.push(phones.slice(start,cut));start=cut}return groups}
 function arpaSound(phones,hyphen){return splitEnglish(phones).map(g=>g.map(x=>x.p==='AH'&&x.s!=='0'?'a':ARPA_MAP[x.p]||'').join('')).join(hyphen?'-':'')}

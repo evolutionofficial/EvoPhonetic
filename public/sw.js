@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'evo-phonetics-shell-v2.1.0';
+const SHELL_CACHE = 'evo-phonetics-shell-v2.1.1';
 const ENGINE_CACHE = 'evophonetic-engine-v2-assets';
 const SHELL = [
   '/',
@@ -17,7 +17,7 @@ const SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
-    await cache.addAll(SHELL);
+    await cache.addAll(SHELL.map(path => new Request(new URL(path, self.location.origin), { cache: 'reload' })));
     await self.skipWaiting();
   })());
 });
@@ -29,6 +29,16 @@ self.addEventListener('activate', event => {
         await caches.delete(key);
       }
     }
+    // Refresh the patched parser in the opt-in offline cache too, if present.
+    // Keep all other downloaded assets; do not require users to redownload them.
+    if (await caches.has(ENGINE_CACHE)) {
+      const engineCache = await caches.open(ENGINE_CACHE);
+      const shellCache = await caches.open(SHELL_CACHE);
+      const freshParser = await shellCache.match('/engine.js');
+      if (freshParser && await engineCache.match('/engine.js')) {
+        await engineCache.put('/engine.js', freshParser);
+      }
+    }
     await self.clients.claim();
   })());
 });
@@ -38,6 +48,15 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+
+  // Prefer the current release's shell cache for shell assets, including the parser.
+  if (SHELL.includes(url.pathname) && !url.search) {
+    event.respondWith((async () => {
+      const shellCache = await caches.open(SHELL_CACHE);
+      return (await shellCache.match(req)) || fetch(req);
+    })());
+    return;
+  }
 
   // Serve engine v2 & dictionary assets cache-first from ENGINE_CACHE (opt-in downloads, no 40MB precache)
   if (url.pathname.startsWith('/engine-v2/') || url.pathname.startsWith('/data/') || url.pathname.startsWith('/licenses/')) {
