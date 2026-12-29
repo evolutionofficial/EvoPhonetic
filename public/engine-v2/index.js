@@ -9,7 +9,7 @@ import {prepareArabic} from './arabic.js';
 import {convertChurchLatin} from './latin.js';
 import {convert as convertLegacy,readDict} from '../engine.js';
 export {LANGUAGES,LANGS,detectLanguage,normalizeLanguage,ipaToIndonesian,stripSongSections,splitSongSections,detectLanguages,segmentLanguages,getSpeechSegments};
-export const ENGINE_VERSION='2.2.0';
+export const ENGINE_VERSION='2.2.1';
 const base=new URL('./',import.meta.url), url=(p)=>new URL(p,base).href;
 const CORE=['index.js','languages.js','sections.js','pinyin.js','auto-segments.js','ipa.js','thai.js','korean.js','japanese.js','arabic.js','latin.js','../engine.js'];
 const JA_DICT=['base','cc','check','tid_map','tid_pos','tid','unk_char','unk_compat','unk_invoke','unk_map','unk_pos','unk'].map(x=>'vendor/ja/dict/'+x+'.dat.gz');

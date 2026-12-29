@@ -1,5 +1,6 @@
 import {
   LANGUAGES,
+  ENGINE_VERSION,
   convertText,
   detectLanguage,
   detectLanguages,
@@ -22,6 +23,7 @@ let custom = {};
 let installEvent;
 let timer;
 let runToken = 0;
+let outputEdited = false;
 
 function notice(msg) {
   const t = $('toast');
@@ -143,6 +145,7 @@ async function run() {
     if (token !== runToken) return;
 
     output.value = r.plain;
+    outputEdited = false;
     $('roman').textContent = r.roman || r.standard || '—';
     $('result-info').textContent = `${r.count.toLocaleString('id-ID')} kata / suku`;
 
@@ -235,7 +238,7 @@ $('speak').onclick = () => {
 $('singing').onclick = () => setMode('singing');
 $('reading').onclick = () => setMode('reading');
 source.addEventListener('input', update);
-output.addEventListener('input', update);
+output.addEventListener('input', () => { outputEdited = true; update(); });
 
 language.addEventListener('change', () => {
   update();
@@ -260,6 +263,7 @@ $('clear').onclick = () => {
   runToken++;
   source.value = '';
   output.value = '';
+  outputEdited = false;
   $('roman').textContent = 'Belum ada hasil.';
   $('result-info').textContent = 'Hasil dapat diedit langsung';
   const note = $('conversion-note');
@@ -362,7 +366,32 @@ async function initOffline() {
   }
 
   try {
-    await navigator.serviceWorker.register('/sw.js');
+    // Revalidate the service worker when returning to an installed PWA.
+    // A new controller has a complete, freshly precached release.
+    let hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) { hadController = true; return; }
+      if (reloading) return;
+      if (outputEdited || ('speechSynthesis' in window && speechSynthesis.speaking)) {
+        notice('Pembaruan siap. Muat ulang setelah selesai membaca atau menyunting hasil.');
+        return;
+      }
+      // Source/preferences are already persisted; save again before regenerating output.
+      safeSave('evo-source', source.value);
+      reloading = true;
+      location.reload();
+    });
+    const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+    const checkUpdate = () => {
+      if (navigator.onLine) registration.update().catch(() => {});
+    };
+    window.addEventListener('online', checkUpdate);
+    window.addEventListener('pageshow', checkUpdate);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkUpdate();
+    });
+    checkUpdate();
     await navigator.serviceWorker.ready;
     const ready = await isOfflineReady(['en', 'zh', 'yue']);
     if (ready) {
@@ -397,6 +426,6 @@ async function initOffline() {
 }
 
 update();
-$('conversion-note').textContent = 'Engine v2 siap · 66 bahasa.';
+$('conversion-note').textContent = `Engine v${ENGINE_VERSION} siap · 66 bahasa.`;
 initOffline();
 if (source.value.trim()) run();
