@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#04060a">
+  <meta name="theme-color" content="#030508">
   <meta name="description" content="EvoPhonetic">
   <title>EvoPhonetic</title>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -12,6 +12,12 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div class="aura-bg" aria-hidden="true">
+    <span class="aura aura-1"></span>
+    <span class="aura aura-2"></span>
+    <span class="aura aura-3"></span>
+  </div>
+
   <div class="topbar">
     <div class="header-mode" role="group" aria-label="Mode tampilan">
       <div class="segment">
@@ -29,7 +35,37 @@
   <main class="shell">
     <aside class="hero-brand">
       <div class="hero-logo-wrap">
-        <img class="hero-logo" src="/icon-512.png" alt="Evolution" width="240" height="240">
+        <svg class="hero-logo-svg" viewBox="0 0 100 100" role="img" aria-label="Logo Evolution">
+          <defs>
+            <radialGradient id="evoDiscGrad" cx="35%" cy="30%" r="72%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="65%" stop-color="#c6d1e0"/>
+              <stop offset="100%" stop-color="#7c8ca3"/>
+            </radialGradient>
+            <linearGradient id="evoRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#eaf1fa"/>
+              <stop offset="55%" stop-color="#b4c3d8"/>
+              <stop offset="100%" stop-color="#7c93b5"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Outer spinning rings (matching Evo Studio Logo.h) -->
+          <g class="evo-rings evo-rings-outer">
+            <path d="M 96.29 58.16 A 47.0 47.0 0 1 1 61.61 4.46" fill="none" stroke="url(#evoRingGrad)" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+          <g class="evo-rings evo-rings-mid">
+            <path d="M 12.76 71.50 A 43.0 43.0 0 1 1 73.75 85.84" fill="none" stroke="url(#evoRingGrad)" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+          <g class="evo-rings evo-rings-inner">
+            <path d="M 72.37 81.95 A 39.0 39.0 0 1 1 79.65 24.67" fill="none" stroke="url(#evoRingGrad)" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+
+          <!-- Static inner silver ring & metallic E plate -->
+          <circle cx="50" cy="50" r="30" fill="none" stroke="#c3cfdf" stroke-width="3.6"/>
+          <circle cx="50" cy="50" r="24.5" fill="url(#evoDiscGrad)" stroke="#ecf1fa" stroke-width="1"/>
+          <rect x="37" y="36.5" width="26" height="5.5" rx="1" fill="#0b0f16"/>
+          <path d="M 37 45.5 L 63 45.5 L 63 51 L 43 51 L 43 57.5 L 63 57.5 L 63 63 L 37 63 Z" fill="#0b0f16"/>
+        </svg>
       </div>
       <h1 class="hero-title"><b>Evo</b><span>Phonetic</span></h1>
       <footer class="hero-foot">
