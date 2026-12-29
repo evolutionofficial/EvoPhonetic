@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'evo-phonetics-shell-v2.1.1';
+const SHELL_CACHE = 'evo-phonetics-shell-v2.2.0';
 const ENGINE_CACHE = 'evophonetic-engine-v2-assets';
 const SHELL = [
   '/',
@@ -8,6 +8,9 @@ const SHELL = [
   '/engine.js',
   '/engine-v2/index.js',
   '/engine-v2/languages.js',
+  '/engine-v2/sections.js',
+  '/engine-v2/pinyin.js',
+  '/engine-v2/auto-segments.js',
   '/manifest.webmanifest',
   '/icon-192.png',
   '/icon-512.png',
@@ -29,14 +32,13 @@ self.addEventListener('activate', event => {
         await caches.delete(key);
       }
     }
-    // Refresh the patched parser in the opt-in offline cache too, if present.
-    // Keep all other downloaded assets; do not require users to redownload them.
+    // Refresh the changed core modules, but retain downloaded dictionaries/voices.
     if (await caches.has(ENGINE_CACHE)) {
       const engineCache = await caches.open(ENGINE_CACHE);
       const shellCache = await caches.open(SHELL_CACHE);
-      const freshParser = await shellCache.match('/engine.js');
-      if (freshParser && await engineCache.match('/engine.js')) {
-        await engineCache.put('/engine.js', freshParser);
+      for (const path of ['/engine.js', '/engine-v2/index.js', '/engine-v2/languages.js', '/engine-v2/sections.js', '/engine-v2/pinyin.js', '/engine-v2/auto-segments.js']) {
+        const fresh = await shellCache.match(path);
+        if (fresh) await engineCache.put(path, fresh);
       }
     }
     await self.clients.claim();

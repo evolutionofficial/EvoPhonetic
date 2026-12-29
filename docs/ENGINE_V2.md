@@ -61,3 +61,10 @@ All registry entries have representative smoke samples in `languages.js` and aut
 ## Dependencies and redistribution
 
 `engine-build/package-lock.json` locks ephone/eSpeak NG (GPL-3.0-or-later), korean-pronunciation/g2pK (Apache-2.0), and Kuromoji (Apache-2.0 incl. IPADIC notice); the build copies license notices and source references into `public/engine-v2/vendor/licenses/`. Thai corpus attribution and CC BY-SA 3.0 are in `public/engine-v2/data/THAI-NOTICE.txt`. Retain these notices, exact source and reproducible build recipe, and make corresponding GPL source available with redistributed engine assets. Gemini should preserve license links in its credits UI and check redistribution license compatibility before release.
+
+## Lyrics metadata, Pinyin and mixed-language Auto (v2.2)
+
+- Square-bracketed annotations (e.g. `[Verse 1]`, `[Pre-Chorus]`, `[Guitar Solo]`) pass through verbatim in both output fields. They do not influence detection, word count, phonetic conversion, or TTS. Common unbracketed section names are recognized only as complete lines.
+- Mandarin also accepts Hanyu Pinyin, with diacritics, numeric tones, and common joined syllables. Tone-marked Pinyin is automatically detected; select Mandarin manually for unmarked Pinyin when its language is ambiguous.
+- Auto mode detects and converts script/language segments within each line, then assembles the original layout. `result.languages` lists the detected language IDs in order; `result.language` is `multi` for a mixed song. `detectLanguages(text)` exposes the same list. Latin-script language switches are intentionally conservative, especially without tone marks or distinctive words; homographs and Han-only Japanese/Chinese are inherently ambiguous. Manual language selection still applies one selected language to the text.
+- `getSpeechSegments(text, id)` returns only lyric text and the corresponding language per segment. The browser speech UI chooses an installed local voice for each segment, and does not speak section metadata. Native TTS pronunciation of Romanized Pinyin is device-dependent; no remote voices are added.

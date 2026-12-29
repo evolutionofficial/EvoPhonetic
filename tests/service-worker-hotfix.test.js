@@ -17,6 +17,8 @@ test('hotfix service worker updates the parser without deleting downloaded dicti
  const old=await caches.open('evo-phonetics-shell-v2.1.0'), engine=await caches.open('evophonetic-engine-v2-assets');
  await old.put('/engine.js',new Response('stale shell parser'));
  await engine.put('/engine.js',new Response('stale offline parser'));
+ await engine.put('/engine-v2/index.js',new Response('stale index'));
+ await engine.put('/engine-v2/languages.js',new Response('stale language registry'));
  await engine.put('/data/zh-0.txt',new Response('downloaded dictionary'));
  const handlers={};let controlled=false;
  const self={location:{origin},addEventListener:(event,handler)=>{handlers[event]=handler},skipWaiting:async()=>{},clients:{claim:async()=>{controlled=true}}};
@@ -26,6 +28,7 @@ test('hotfix service worker updates the parser without deleting downloaded dicti
  assert.equal(await caches.has('evo-phonetics-shell-v2.1.0'),false);
  assert.equal(await (await engine.match('/engine.js')).text(),'fixed parser');
  assert.equal(await (await engine.match('/data/zh-0.txt')).text(),'downloaded dictionary');
+ for(const name of ['index.js','languages.js','sections.js','pinyin.js','auto-segments.js'])assert.equal(await (await engine.match('/engine-v2/'+name)).text(),'other shell');
  let response;handlers.fetch({request:new Request(origin+'/engine.js'),respondWith:p=>{response=p}});
  assert.equal(await (await response).text(),'fixed parser');
 });

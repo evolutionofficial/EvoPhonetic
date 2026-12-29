@@ -1,3 +1,6 @@
+import {stripSongSections} from './sections.js';
+import {makeAutoSegments} from './auto-segments.js';
+import {looksLikePinyin} from './pinyin.js';
 // Only voices deliberately selected and exercised by the engine regression tests.
 // id, label (Indonesian), backend, voice, script, priority, sample.
 const definitions=[
@@ -69,6 +72,7 @@ const definitions=[
 ['mn','Mongolia','ipa','mn','Cyrl',2,'Сайн байна уу?'],
 ];
 const notes={
+ 'zh':'Mandarin Hanzi dan Pinyin. Pinyin bertanda nada dapat dideteksi otomatis; untuk Pinyin tanpa tanda nada, pilih Mandarin secara manual.',
  'ko':'Pengucapan Hangul (batchim, liaison, asimilasi), bukan romanisasi huruf per huruf.',
  'th':'Kamus IPA Thai; kata tanpa spasi disegmentasi. Kata di luar kamus ditandai; nada opsional (1 tengah, 2 rendah, 3 turun, 4 tinggi, 5 naik).',
  'ja':'Kamus morfologi Kanji/Kana; nama diri dan pembacaan Kanji yang ambigu dapat perlu koreksi.',
@@ -92,7 +96,8 @@ export const LANGS=Object.freeze(Object.fromEntries(LANGUAGES.map(l=>[l.id,l.lab
 export const LANGUAGE_BY_ID=new Map(LANGUAGES.map(l=>[l.id,l]));
 const aliases={'en-us':'en','en-US':'en','en-GB':'en-gb','cmn':'zh','zh-cn':'zh','zh-CN':'zh','zh-hk':'yue','yue-HK':'yue','ko-KR':'ko','ja-JP':'ja','th-TH':'th','pt-BR':'pt-br','la-ecclesiastical':'la-church'};
 export function normalizeLanguage(id){return aliases[id]||id}
-export function detectLanguage(text){
+export function detectPrimaryLanguage(text){
+ text=stripSongSections(text);
  if(/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text))return 'ja';
  if(/\p{Script=Hangul}/u.test(text))return 'ko';
  if(/\p{Script=Thai}/u.test(text))return 'th';
@@ -109,6 +114,29 @@ export function detectLanguage(text){
  if(/\p{Script=Sinhala}/u.test(text))return 'si';
  if(/\p{Script=Devanagari}/u.test(text))return 'hi';
  if(/\p{Script=Cyrillic}/u.test(text)){if(/[іїєґ]/iu.test(text))return 'uk';if(/[әғқңұүһ]/iu.test(text))return 'kk';if(/[ө]/iu.test(text))return 'mn';return 'ru'}
- if(/\p{Script=Han}/u.test(text))return 'zh';
+ if(/\p{Script=Han}/u.test(text)||looksLikePinyin(text))return 'zh';
  return 'en'; // Latin script is intrinsically ambiguous; choose language manually.
+}
+
+export const segmentLanguages=text=>makeAutoSegments(text,detectPrimaryLanguage);
+export function detectLanguages(text){
+ return [...new Set(segmentLanguages(text).map(x=>x.language).filter(Boolean))];
+}
+export function detectLanguage(text){
+ const ids=detectLanguages(text);
+ return ids.length>1?'multi':ids[0]||'en';
+}
+export function getSpeechSegments(text,id='auto'){
+ if(id!=='auto'){const clean=stripSongSections(text);return clean?[{language:normalizeLanguage(id),text:clean}]:[]}
+ const out=[];let pending='';
+ for(const p of segmentLanguages(text)){
+  if(p.section){pending+=' ';continue}
+  if(!p.language){pending+=p.text;continue}
+  const previous=out.at(-1);
+  if(previous?.language===p.language)previous.text+=pending+p.text;
+  else{if(previous)previous.text+=pending;out.push({language:p.language,text:p.text})}
+  pending='';
+ }
+ if(pending&&out.length)out.at(-1).text+=pending;
+ return out.map(x=>({...x,text:x.text.trim()})).filter(x=>x.text);
 }

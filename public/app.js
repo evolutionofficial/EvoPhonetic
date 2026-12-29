@@ -2,6 +2,8 @@ import {
   LANGUAGES,
   convertText,
   detectLanguage,
+  detectLanguages,
+  getSpeechSegments,
   getLanguage,
   prepareOffline,
   isOfflineReady
@@ -92,7 +94,7 @@ function syncModeButtons() {
 function update() {
   const lang = currentLang();
   const meta = getLanguage(lang);
-  const label = meta?.label || lang;
+  const label = lang === 'multi' ? detectLanguages(source.value).map(id => getLanguage(id)?.label || id).join(' + ') : meta?.label || lang;
 
   $('detected').textContent = language.value === 'auto'
     ? (source.value.trim() ? `${label} · Auto` : 'Auto')
@@ -156,7 +158,7 @@ async function run() {
       note.textContent = notes.join(' · ');
       note.classList.add('warn');
     } else {
-      note.textContent = `Selesai · ${getLanguage(r.language)?.label || r.language}`;
+      note.textContent = `Selesai · ${r.languages?.length > 1 ? r.languages.map(id => getLanguage(id)?.label || id).join(' + ') : getLanguage(r.language)?.label || r.language}`;
       note.classList.remove('warn');
     }
   } catch (e) {
@@ -176,9 +178,8 @@ function setMode(m) {
   if (output.value && source.value.trim()) run();
 }
 
-function getVoice() {
+function getVoice(lang = currentLang()) {
   if (!('speechSynthesis' in window)) return null;
-  const lang = currentLang();
   const locale = (getLanguage(lang)?.locale || lang).toLowerCase();
   const prefix = locale.split('-')[0];
   const voices = speechSynthesis.getVoices().filter(v => v.localService);
@@ -187,31 +188,48 @@ function getVoice() {
     || null;
 }
 
+function voicePlan() {
+  return getSpeechSegments(source.value, language.value).map(piece => ({ ...piece, voice: getVoice(piece.language) }));
+}
+
 function updateVoice() {
-  const v = getVoice();
-  $('speak').disabled = !v || !source.value.trim();
-  $('speak').title = v ? `Suara lokal: ${v.name}` : 'Suara offline bahasa ini belum tersedia di perangkat';
+  const plan = voicePlan();
+  const missing = [...new Set(plan.filter(p => !p.voice).map(p => getLanguage(p.language)?.label || p.language))];
+  $('speak').disabled = !plan.length || missing.length > 0;
+  $('speak').title = missing.length ? `Suara offline belum tersedia: ${missing.join(', ')}` :
+    plan.length ? `Suara lokal: ${[...new Set(plan.map(p => p.voice.name))].join(', ')}` : 'Tidak ada lirik untuk dibaca';
 }
 
 if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', updateVoice);
 
+let speechRun = 0;
 $('speak').onclick = () => {
-  if (speechSynthesis.speaking) {
+  if (!('speechSynthesis' in window)) return;
+  if (speechSynthesis.speaking || speechSynthesis.pending) {
+    speechRun++;
     speechSynthesis.cancel();
     $('speak').textContent = '▶ Dengarkan';
     return;
   }
-  const v = getVoice();
-  if (!v) return;
-  const u = new SpeechSynthesisUtterance(source.value);
-  u.voice = v;
-  u.lang = v.lang;
-  u.rate = Number($('rate').value);
-  u.onend = u.onerror = () => {
-    $('speak').textContent = '▶ Dengarkan';
-  };
+  const plan = voicePlan();
+  if (!plan.length || plan.some(p => !p.voice)) return;
+  const token = ++speechRun;
+  const rate = Number($('rate').value);
   $('speak').textContent = '■ Stop';
-  speechSynthesis.speak(u);
+  plan.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p.text);
+    u.voice = p.voice;
+    u.lang = p.voice.lang;
+    u.rate = rate;
+    u.onend = () => { if (token === speechRun && i === plan.length - 1) $('speak').textContent = '▶ Dengarkan'; };
+    u.onerror = () => {
+      if (token !== speechRun) return;
+      speechRun++;
+      speechSynthesis.cancel();
+      $('speak').textContent = '▶ Dengarkan';
+    };
+    speechSynthesis.speak(u);
+  });
 };
 
 $('singing').onclick = () => setMode('singing');
