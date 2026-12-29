@@ -1,0 +1,74 @@
+{
+  "files": {
+    "en": [
+      "data/en-0.txt",
+      "data/en-1.txt",
+      "data/en-2.txt",
+      "data/en-3.txt",
+      "data/en-4.txt",
+      "data/en-5.txt",
+      "data/en-6.txt",
+      "data/en-7.txt",
+      "data/en-8.txt",
+      "data/en-9.txt",
+      "data/en-10.txt",
+      "data/en-11.txt",
+      "data/en-12.txt"
+    ],
+    "zh": [
+      "data/zh-0.txt",
+      "data/zh-1.txt"
+    ],
+    "yue": [
+      "data/yue-0.txt",
+      "data/yue-1.txt"
+    ]
+  },
+  "counts": {
+    "en": 126036,
+    "zh": 44440,
+    "yue": 26983
+  },
+  "arpa": [
+    "AA",
+    "AE",
+    "AH",
+    "AO",
+    "AW",
+    "AY",
+    "B",
+    "CH",
+    "D",
+    "DH",
+    "EH",
+    "ER",
+    "EY",
+    "F",
+    "G",
+    "HH",
+    "IH",
+    "IY",
+    "JH",
+    "K",
+    "L",
+    "M",
+    "N",
+    "NG",
+    "OW",
+    "OY",
+    "P",
+    "R",
+    "S",
+    "SH",
+    "T",
+    "TH",
+    "UH",
+    "UW",
+    "V",
+    "W",
+    "Y",
+    "Z",
+    "ZH"
+  ],
+  "symbol": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmn"
+}

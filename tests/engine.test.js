@@ -1,0 +1,16 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {readDict,convert,detect} from '../public/engine.js';
+const index=JSON.parse(fs.readFileSync('public/data/index.json'));
+const dicts=Object.fromEntries(Object.entries(index.files).map(([k,files])=>[k,readDict(files.map(f=>fs.readFileSync('public/'+f,'utf8')).join(''))]));
+const cv=(s,lang,opts={})=>convert(s,lang,dicts,index,opts);
+test('Complete dictionaries',()=>{for(const [k,n] of Object.entries(index.counts))assert.equal(dicts[k].size,n)});
+test('English examples and punctuation',()=>{let r=cv('How are you?\nBeautiful enough.', 'en',{hyphen:true});assert.equal(r.plain,'Hau ar yu?\nByuu-ti-fel inaf.');assert.equal(r.unknown.length,0)});
+test('Mandarin tone sandhi and phrase override',()=>{let r=cv('你好！音乐。','zh',{tones:true});assert.equal(r.plain,'ni2 hau3！yin1 yue4。');assert.equal(r.unknown.length,0)});
+test('Mandarin respelling avoids double y',()=>{assert.equal(cv('谢谢','zh').plain,'syé syé')});
+test('Kanton selected separately',()=>{assert.equal(cv('你好','yue',{tones:false}).plain,'nei hou')});
+test('Original newlines and mixed English',()=>{assert.equal(cv('我爱你\nHow are you?','zh').plain,'wo ai ni\nHau ar yu?')});
+test('Unfamiliar words flagged and custom override',()=>{assert.deepEqual(cv('zzzquux','en').unknown,['zzzquux']);assert.equal(cv('guitar','en',{custom:{guitar:'gi-tar'}}).plain,'gi-tar')});
+test('Auto chooses Mandarin for Han, English otherwise',()=>{assert.equal(detect('你好'),'zh');assert.equal(detect('hello'),'en')});
+test('Every PWA asset exists',()=>{for(let f of Object.values(index.files).flat())assert.ok(fs.existsSync('public/'+f));for(let f of ['index.html','app.js','engine.js','sw.js','styles.css','manifest.webmanifest','icon-192.png','icon-512.png','credits.html'])assert.ok(fs.existsSync('public/'+f))});
