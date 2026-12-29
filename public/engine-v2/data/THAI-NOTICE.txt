@@ -1,0 +1,8 @@
+Thai IPA dictionary — modified from PyThaiNLP Thai Grapheme-to-Phoneme (G2P) Wiktionary Corpus.
+Source: https://github.com/PyThaiNLP/thai-g2p-wiktionary-corpus/blob/main/wiktionary-23-7-2022-clean.tsv
+Source blob SHA: 83a52c51fe24959a7b742eb87c2806988fc71908
+Attribution: Thai Wiktionary contributors, WikiPron, and PyThaiNLP contributors.
+License: Creative Commons Attribution-ShareAlike 3.0 Unported.
+https://creativecommons.org/licenses/by-sa/3.0/
+Adaptation: 14765 Thai-only unique entries, phoneme spaces removed, one tone-marked/longer reading preferred where alternatives are present.
+This adapted dictionary is distributed under the same CC BY-SA 3.0 license.
