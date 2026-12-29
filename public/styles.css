@@ -448,6 +448,141 @@ body {
   flex-wrap: wrap;
 }
 
+/* LRCLIB Search Bar & Browser Panel */
+.lrc-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 240px;
+  max-width: 440px;
+}
+
+.lrc-search input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 999px;
+  padding: 8px 15px;
+  background: #0b1322;
+  border: 1px solid var(--line-border);
+  font-size: 13px;
+}
+
+.lrc-submit {
+  background: rgba(24, 54, 108, 0.85);
+  border: 1px solid rgba(96, 165, 250, 0.5);
+  color: #eaf3ff;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.lrc-submit:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #93c5fd;
+}
+
+.lrc-panel {
+  border: 1px solid var(--line-border);
+  border-radius: 18px;
+  background: #080f1c;
+  overflow: hidden;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+}
+
+.lrc-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-hi);
+  border-bottom: 1px solid var(--line-inner);
+  background: #060b15;
+}
+
+.lrc-results {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.lrc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(106, 174, 255, 0.08);
+  padding: 11px 16px;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.lrc-item:last-child {
+  border-bottom: none;
+}
+
+.lrc-item:hover:not(:disabled) {
+  background: rgba(45, 123, 255, 0.14);
+}
+
+.lrc-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lrc-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lrc-track {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lrc-sub {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lrc-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lrc-dur {
+  font-size: 11px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.lrc-empty {
+  padding: 16px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
 .language {
   min-width: 245px;
 }
@@ -1107,6 +1242,11 @@ pre,
   }
 
   .toolbar-left {
+    flex: 1 1 100%;
+  }
+
+  .lrc-search {
+    max-width: none;
     flex: 1 1 100%;
   }
 
