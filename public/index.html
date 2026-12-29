@@ -3,21 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#06090f">
-  <meta name="description" content="Evo Phonetic">
-  <title>Evo Phonetic</title>
+  <meta name="theme-color" content="#04060a">
+  <meta name="description" content="EvoPhonetic">
+  <title>EvoPhonetic</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <img class="logo-img" src="/icon-192.png" alt="Evo Phonetic" width="38" height="38">
-      <span class="brandname"><b>Evo</b><span>Phonetic</span></span>
-    </div>
-
+  <div class="topbar">
     <div class="header-mode" role="group" aria-label="Mode tampilan">
       <div class="segment">
         <button id="singing" class="active" aria-pressed="true" type="button">Lirik</button>
@@ -29,110 +24,117 @@
       <span id="offline-status" class="status"><i></i> Menyiapkan kamus…</span>
       <button id="install" class="ghost hidden" type="button" title="Instal aplikasi">＋ Instal</button>
     </div>
-  </header>
+  </div>
 
-  <main>
-    <section class="workspace">
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <div class="language">
-            <label class="sr" for="language">Bahasa sumber</label>
-            <select id="language" aria-label="Bahasa sumber">
-              <option value="auto">Otomatis (Inggris / Mandarin)</option>
-              <option value="en">Inggris · US</option>
-              <option value="zh">Mandarin</option>
-              <option value="yue">Kanton</option>
-            </select>
-          </div>
-          <label class="switch hidden" id="tones-wrap" title="Tampilkan angka nada Mandarin/Kanton">
-            <input type="checkbox" id="tones">
-            <span>Penanda nada</span>
-          </label>
-        </div>
-
-        <button id="convert" class="primary" type="button" disabled>Konversi <span>→</span></button>
+  <main class="shell">
+    <aside class="hero-brand">
+      <div class="hero-logo-wrap">
+        <img class="hero-logo" src="/icon-512.png" alt="Evolution" width="240" height="240">
       </div>
+      <h1 class="hero-title"><b>Evo</b><span>Phonetic</span></h1>
+      <footer class="hero-foot">
+        <a href="/credits.html">Kamus &amp; lisensi</a>
+      </footer>
+    </aside>
 
-      <div class="panels">
-        <article class="panel source">
-          <div class="panelhead">
-            <div class="panel-title">
-              <span class="index-label">TEKS ASLI</span>
-              <span id="detected" class="pill">Auto</span>
-            </div>
-            <div class="mini-actions">
-              <button id="paste" class="ghost" type="button">Tempel</button>
-              <button id="example" class="ghost" type="button">Contoh</button>
-              <button id="clear" class="ghost" type="button">Hapus</button>
-            </div>
-          </div>
-          <label class="sr" for="source">Teks asli</label>
-          <textarea id="source" spellcheck="false" placeholder="Tempel lirik atau teks di sini…"></textarea>
-          <div class="panel-foot">
-            <span id="char-count">0 karakter</span>
-            <div class="foot-actions">
-              <button id="speak" class="ghost" type="button" disabled>▶ Dengarkan</button>
-              <label class="sr" for="rate">Kecepatan suara</label>
-              <select id="rate" title="Kecepatan suara">
-                <option value="0.65">0,65×</option>
-                <option value="0.85">0,85×</option>
-                <option value="1" selected>1×</option>
+    <section class="right-col">
+      <section class="workspace">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="language">
+              <label class="sr" for="language">Bahasa sumber</label>
+              <select id="language" aria-label="Bahasa sumber">
+                <option value="auto">Otomatis (Inggris / Mandarin)</option>
+                <option value="en">Inggris · US</option>
+                <option value="zh">Mandarin</option>
+                <option value="yue">Kanton</option>
               </select>
             </div>
+            <label class="switch hidden" id="tones-wrap" title="Tampilkan angka nada Mandarin/Kanton">
+              <input type="checkbox" id="tones">
+              <span>Penanda nada</span>
+            </label>
           </div>
-        </article>
 
-        <article class="panel result">
-          <div class="panelhead">
-            <div class="panel-title">
-              <span class="index-label">HASIL</span>
-              <span class="pill output-pill">FONETIK</span>
+          <button id="convert" class="primary" type="button" disabled>Konversi <span>→</span></button>
+        </div>
+
+        <div class="panels">
+          <article class="panel source">
+            <div class="panelhead">
+              <div class="panel-title">
+                <span class="index-label">TEKS ASLI</span>
+                <span id="detected" class="pill">Auto</span>
+              </div>
+              <div class="mini-actions">
+                <button id="paste" class="ghost" type="button">Tempel</button>
+                <button id="example" class="ghost" type="button">Contoh</button>
+                <button id="clear" class="ghost" type="button">Hapus</button>
+              </div>
             </div>
-            <div class="mini-actions">
-              <button id="copy" class="ghost copy" type="button" disabled>Salin</button>
+            <label class="sr" for="source">Teks asli</label>
+            <textarea id="source" spellcheck="false" placeholder="Tempel lirik atau teks di sini…"></textarea>
+            <div class="panel-foot">
+              <span id="char-count">0 karakter</span>
+              <div class="foot-actions">
+                <button id="speak" class="ghost" type="button" disabled>▶ Dengarkan</button>
+                <label class="sr" for="rate">Kecepatan suara</label>
+                <select id="rate" title="Kecepatan suara">
+                  <option value="0.65">0,65×</option>
+                  <option value="0.85">0,85×</option>
+                  <option value="1" selected>1×</option>
+                </select>
+              </div>
             </div>
-          </div>
-          <label class="sr" for="output">Hasil fonetik</label>
-          <textarea id="output" spellcheck="false" placeholder="Hasil konversi muncul di sini…"></textarea>
-          <div class="panel-foot">
-            <span id="result-info">Hasil dapat diedit langsung</span>
-            <button id="download" class="ghost" type="button" disabled>Unduh .txt</button>
-          </div>
-        </article>
-      </div>
+          </article>
 
-      <div class="actionbar">
-        <div class="helper" id="conversion-note">Memuat kamus lokal…</div>
-      </div>
+          <article class="panel result">
+            <div class="panelhead">
+              <div class="panel-title">
+                <span class="index-label">HASIL</span>
+                <span class="pill output-pill">FONETIK</span>
+              </div>
+              <div class="mini-actions">
+                <button id="copy" class="ghost copy" type="button" disabled>Salin</button>
+              </div>
+            </div>
+            <label class="sr" for="output">Hasil fonetik</label>
+            <textarea id="output" spellcheck="false" placeholder="Hasil konversi muncul di sini…"></textarea>
+            <div class="panel-foot">
+              <span id="result-info">Hasil dapat diedit langsung</span>
+              <button id="download" class="ghost" type="button" disabled>Unduh .txt</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="actionbar">
+          <div class="helper" id="conversion-note">Memuat kamus lokal…</div>
+        </div>
+      </section>
+
+      <section class="details">
+        <details id="roman-detail">
+          <summary>Romanisasi / fonem standar <span>＋</span></summary>
+          <pre id="roman">Belum ada hasil.</pre>
+        </details>
+        <details>
+          <summary>Panduan pengucapan <span>＋</span></summary>
+          <div class="detailbody" id="guide"></div>
+        </details>
+        <details>
+          <summary>Kamus pribadi · Inggris <span>＋</span></summary>
+          <form id="custom-form" class="custom-form">
+            <label>Kata asli<input id="custom-word" placeholder="Contoh: guitar" required pattern="[A-Za-z’'-]+"></label>
+            <label>Ejaan pilihan<input id="custom-value" placeholder="Contoh: gi-tar" required></label>
+            <button class="primary small" type="submit">Simpan</button>
+          </form>
+          <div id="custom-list" class="custom-list"></div>
+        </details>
+      </section>
     </section>
-
-    <section class="details">
-      <details id="roman-detail">
-        <summary>Romanisasi / fonem standar <span>＋</span></summary>
-        <pre id="roman">Belum ada hasil.</pre>
-      </details>
-      <details>
-        <summary>Panduan pengucapan <span>＋</span></summary>
-        <div class="detailbody" id="guide"></div>
-      </details>
-      <details>
-        <summary>Kamus pribadi · Inggris <span>＋</span></summary>
-        <form id="custom-form" class="custom-form">
-          <label>Kata asli<input id="custom-word" placeholder="Contoh: guitar" required pattern="[A-Za-z’'-]+"></label>
-          <label>Ejaan pilihan<input id="custom-value" placeholder="Contoh: gi-tar" required></label>
-          <button class="primary small" type="submit">Simpan</button>
-        </form>
-        <div id="custom-list" class="custom-list"></div>
-      </details>
-    </section>
-
-    <div class="notice" id="toast" role="status" aria-live="polite"></div>
-
-    <footer>
-      <span><b>Evo</b> Phonetic</span>
-      <span><a href="/credits.html">Kamus & lisensi</a></span>
-    </footer>
   </main>
+
+  <div class="notice" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="/app.js"></script>
 </body>

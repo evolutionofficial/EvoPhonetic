@@ -1,4 +1,4 @@
-const CACHE='evo-phonetics-v1.1.0';
+const CACHE='evo-phonetics-v1.2.0';
 const SHELL=['/','/index.html','/styles.css','/app.js','/engine.js','/manifest.webmanifest','/icon-192.png','/icon-512.png','/credits.html','/licenses/CMU.txt','/licenses/Pinyin.txt','/licenses/Jyutping.txt','/data/index.json'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);const response=await fetch('/data/index.json',{cache:'no-store'});if(!response.ok)throw Error('dictionary index');const index=await response.json();await cache.addAll([...SHELL,...Object.values(index.files).flat().map(f=>'/'+f)]);await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(let key of await caches.keys())if(key.startsWith('evo-phonetics-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
