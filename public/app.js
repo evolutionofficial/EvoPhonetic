@@ -1,10 +1,7 @@
 import {
   LANGUAGES,
-  ENGINE_VERSION,
   convertText,
   detectLanguage,
-  detectLanguages,
-  getSpeechSegments,
   getLanguage,
   prepareOffline,
   isOfflineReady
@@ -23,7 +20,6 @@ let custom = {};
 let installEvent;
 let timer;
 let runToken = 0;
-let outputEdited = false;
 
 function notice(msg) {
   const t = $('toast');
@@ -96,7 +92,7 @@ function syncModeButtons() {
 function update() {
   const lang = currentLang();
   const meta = getLanguage(lang);
-  const label = lang === 'multi' ? detectLanguages(source.value).map(id => getLanguage(id)?.label || id).join(' + ') : meta?.label || lang;
+  const label = meta?.label || lang;
 
   $('detected').textContent = language.value === 'auto'
     ? (source.value.trim() ? `${label} · Auto` : 'Auto')
@@ -145,7 +141,6 @@ async function run() {
     if (token !== runToken) return;
 
     output.value = r.plain;
-    outputEdited = false;
     $('roman').textContent = r.roman || r.standard || '—';
     $('result-info').textContent = `${r.count.toLocaleString('id-ID')} kata / suku`;
 
@@ -161,7 +156,7 @@ async function run() {
       note.textContent = notes.join(' · ');
       note.classList.add('warn');
     } else {
-      note.textContent = `Selesai · ${r.languages?.length > 1 ? r.languages.map(id => getLanguage(id)?.label || id).join(' + ') : getLanguage(r.language)?.label || r.language}`;
+      note.textContent = `Selesai · ${getLanguage(r.language)?.label || r.language}`;
       note.classList.remove('warn');
     }
   } catch (e) {
@@ -181,8 +176,9 @@ function setMode(m) {
   if (output.value && source.value.trim()) run();
 }
 
-function getVoice(lang = currentLang()) {
+function getVoice() {
   if (!('speechSynthesis' in window)) return null;
+  const lang = currentLang();
   const locale = (getLanguage(lang)?.locale || lang).toLowerCase();
   const prefix = locale.split('-')[0];
   const voices = speechSynthesis.getVoices().filter(v => v.localService);
@@ -191,54 +187,37 @@ function getVoice(lang = currentLang()) {
     || null;
 }
 
-function voicePlan() {
-  return getSpeechSegments(source.value, language.value).map(piece => ({ ...piece, voice: getVoice(piece.language) }));
-}
-
 function updateVoice() {
-  const plan = voicePlan();
-  const missing = [...new Set(plan.filter(p => !p.voice).map(p => getLanguage(p.language)?.label || p.language))];
-  $('speak').disabled = !plan.length || missing.length > 0;
-  $('speak').title = missing.length ? `Suara offline belum tersedia: ${missing.join(', ')}` :
-    plan.length ? `Suara lokal: ${[...new Set(plan.map(p => p.voice.name))].join(', ')}` : 'Tidak ada lirik untuk dibaca';
+  const v = getVoice();
+  $('speak').disabled = !v || !source.value.trim();
+  $('speak').title = v ? `Suara lokal: ${v.name}` : 'Suara offline bahasa ini belum tersedia di perangkat';
 }
 
 if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', updateVoice);
 
-let speechRun = 0;
 $('speak').onclick = () => {
-  if (!('speechSynthesis' in window)) return;
-  if (speechSynthesis.speaking || speechSynthesis.pending) {
-    speechRun++;
+  if (speechSynthesis.speaking) {
     speechSynthesis.cancel();
     $('speak').textContent = '▶ Dengarkan';
     return;
   }
-  const plan = voicePlan();
-  if (!plan.length || plan.some(p => !p.voice)) return;
-  const token = ++speechRun;
-  const rate = Number($('rate').value);
+  const v = getVoice();
+  if (!v) return;
+  const u = new SpeechSynthesisUtterance(source.value);
+  u.voice = v;
+  u.lang = v.lang;
+  u.rate = Number($('rate').value);
+  u.onend = u.onerror = () => {
+    $('speak').textContent = '▶ Dengarkan';
+  };
   $('speak').textContent = '■ Stop';
-  plan.forEach((p, i) => {
-    const u = new SpeechSynthesisUtterance(p.text);
-    u.voice = p.voice;
-    u.lang = p.voice.lang;
-    u.rate = rate;
-    u.onend = () => { if (token === speechRun && i === plan.length - 1) $('speak').textContent = '▶ Dengarkan'; };
-    u.onerror = () => {
-      if (token !== speechRun) return;
-      speechRun++;
-      speechSynthesis.cancel();
-      $('speak').textContent = '▶ Dengarkan';
-    };
-    speechSynthesis.speak(u);
-  });
+  speechSynthesis.speak(u);
 };
 
 $('singing').onclick = () => setMode('singing');
 $('reading').onclick = () => setMode('reading');
 source.addEventListener('input', update);
-output.addEventListener('input', () => { outputEdited = true; update(); });
+output.addEventListener('input', update);
 
 language.addEventListener('change', () => {
   update();
@@ -263,7 +242,6 @@ $('clear').onclick = () => {
   runToken++;
   source.value = '';
   output.value = '';
-  outputEdited = false;
   $('roman').textContent = 'Belum ada hasil.';
   $('result-info').textContent = 'Hasil dapat diedit langsung';
   const note = $('conversion-note');
@@ -366,32 +344,7 @@ async function initOffline() {
   }
 
   try {
-    // Revalidate the service worker when returning to an installed PWA.
-    // A new controller has a complete, freshly precached release.
-    let hadController = !!navigator.serviceWorker.controller;
-    let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController) { hadController = true; return; }
-      if (reloading) return;
-      if (outputEdited || ('speechSynthesis' in window && speechSynthesis.speaking)) {
-        notice('Pembaruan siap. Muat ulang setelah selesai membaca atau menyunting hasil.');
-        return;
-      }
-      // Source/preferences are already persisted; save again before regenerating output.
-      safeSave('evo-source', source.value);
-      reloading = true;
-      location.reload();
-    });
-    const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-    const checkUpdate = () => {
-      if (navigator.onLine) registration.update().catch(() => {});
-    };
-    window.addEventListener('online', checkUpdate);
-    window.addEventListener('pageshow', checkUpdate);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') checkUpdate();
-    });
-    checkUpdate();
+    await navigator.serviceWorker.register('/sw.js');
     await navigator.serviceWorker.ready;
     const ready = await isOfflineReady(['en', 'zh', 'yue']);
     if (ready) {
@@ -425,7 +378,128 @@ async function initOffline() {
   }
 }
 
+// LRCLIB Lyrics Browser Search
+const lrcForm = $('lrc-form');
+const lrcQuery = $('lrc-query');
+const lrcBtn = $('lrc-btn');
+const lrcPanel = $('lrc-panel');
+const lrcStatus = $('lrc-status');
+const lrcResults = $('lrc-results');
+const lrcClose = $('lrc-close');
+
+function formatDuration(sec) {
+  if (typeof sec !== 'number' || !Number.isFinite(sec) || sec <= 0) return '';
+  const m = Math.floor(sec / 60);
+  const s = String(Math.floor(sec % 60)).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function closeLrcPanel() {
+  if (lrcPanel) lrcPanel.classList.add('hidden');
+}
+
+function renderLrcEmpty(msg) {
+  lrcResults.replaceChildren();
+  const div = document.createElement('div');
+  div.className = 'lrc-empty';
+  div.textContent = msg;
+  lrcResults.append(div);
+}
+
+async function searchLyrics(query) {
+  const q = query.trim();
+  if (!q) return;
+
+  lrcPanel.classList.remove('hidden');
+  lrcBtn.disabled = true;
+  lrcStatus.textContent = `Mencari “${q}” di LRCLIB…`;
+  renderLrcEmpty('Memuat hasil pencarian…');
+
+  try {
+    const res = await fetch(`/api/lyrics?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+    const list = Array.isArray(data.results) ? data.results : [];
+    lrcStatus.textContent = `${list.length} hasil dari LRCLIB untuk “${q}”`;
+    lrcResults.replaceChildren();
+
+    if (!list.length) {
+      renderLrcEmpty('Lirik tidak ditemukan. Coba kata kunci judul + nama artis.');
+      return;
+    }
+
+    for (const item of list) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'lrc-item';
+      row.disabled = !item.hasLyrics;
+
+      const meta = document.createElement('div');
+      meta.className = 'lrc-meta';
+
+      const track = document.createElement('div');
+      track.className = 'lrc-track';
+      track.textContent = item.trackName;
+
+      const sub = document.createElement('div');
+      sub.className = 'lrc-sub';
+      sub.textContent = [item.artistName, item.albumName].filter(Boolean).join(' · ');
+      meta.append(track, sub);
+
+      const badges = document.createElement('div');
+      badges.className = 'lrc-badges';
+
+      const dur = formatDuration(item.duration);
+      if (dur) {
+        const durEl = document.createElement('span');
+        durEl.className = 'lrc-dur';
+        durEl.textContent = dur;
+        badges.append(durEl);
+      }
+
+      const tag = document.createElement('span');
+      tag.className = item.hasLyrics ? 'pill output-pill' : 'pill';
+      tag.textContent = item.instrumental ? 'Instrumental' : (item.hasLyrics ? 'Lirik' : 'Kosong');
+      badges.append(tag);
+
+      row.append(meta, badges);
+      row.onclick = () => {
+        if (!item.lyrics) return;
+        source.value = item.lyrics;
+        closeLrcPanel();
+        update();
+        notice(`Lirik dimuat: ${item.trackName}`);
+        run();
+      };
+      lrcResults.append(row);
+    }
+  } catch (err) {
+    lrcStatus.textContent = 'Pencarian LRCLIB gagal';
+    renderLrcEmpty(err.message || 'Tidak bisa menghubungi API LRCLIB.');
+  } finally {
+    lrcBtn.disabled = false;
+  }
+}
+
+if (lrcForm) {
+  lrcForm.onsubmit = e => {
+    e.preventDefault();
+    searchLyrics(lrcQuery.value);
+  };
+}
+
+if (lrcClose) {
+  lrcClose.onclick = closeLrcPanel;
+}
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && lrcPanel && !lrcPanel.classList.contains('hidden')) {
+    closeLrcPanel();
+  }
+});
+
 update();
-$('conversion-note').textContent = `Engine v${ENGINE_VERSION} siap · 66 bahasa.`;
+$('conversion-note').textContent = 'Engine v2 siap · 66 bahasa.';
 initOffline();
 if (source.value.trim()) run();
