@@ -1,4 +1,11 @@
-import { convert, detect, readDict, LANGS } from './engine.js';
+import {
+  LANGUAGES,
+  convertText,
+  detectLanguage,
+  getLanguage,
+  prepareOffline,
+  isOfflineReady
+} from './engine-v2/index.js';
 
 const $ = id => document.getElementById(id);
 const source = $('source');
@@ -8,18 +15,11 @@ const tones = $('tones');
 const tonesWrap = $('tones-wrap');
 const btn = $('convert');
 
-let dicts = {};
-let index;
 let mode = 'singing'; // Default: Lirik sebagai menu utama
 let custom = {};
 let installEvent;
 let timer;
-
-const samples = {
-  en: "How are you today?\nI would like to improve my pronunciation.\nThe beautiful night feels like a dream.",
-  zh: "你好！今天过得怎么样？\n我爱你，谢谢你。\n我喜欢音乐。",
-  yue: "你好！你今日點呀？\n我愛你，多謝你。\n我鍾意音樂。"
-};
+let runToken = 0;
 
 function notice(msg) {
   const t = $('toast');
@@ -43,17 +43,42 @@ function safeSave(k, v) {
   } catch {}
 }
 
+// Populate <select id="language"> from engine v2 LANGUAGES registry
+function populateLanguages() {
+  language.replaceChildren();
+  const autoOpt = document.createElement('option');
+  autoOpt.value = 'auto';
+  autoOpt.textContent = 'Otomatis detect language';
+  language.append(autoOpt);
+
+  const primaryGroup = document.createElement('optgroup');
+  primaryGroup.label = 'Utama';
+  const otherGroup = document.createElement('optgroup');
+  otherGroup.label = 'Bahasa lainnya';
+
+  for (const l of LANGUAGES) {
+    const opt = document.createElement('option');
+    opt.value = l.id;
+    opt.textContent = l.label;
+    (l.priority === 1 ? primaryGroup : otherGroup).append(opt);
+  }
+  language.append(primaryGroup, otherGroup);
+}
+
+populateLanguages();
+
 custom = safeRead('evo-custom', {});
 if (typeof custom !== 'object' || !custom) custom = {};
 
 const pref = safeRead('evo-settings', {});
-language.value = ['auto', 'en', 'zh', 'yue'].includes(pref.lang) ? pref.lang : 'auto';
+const validIds = new Set(['auto', ...LANGUAGES.map(l => l.id)]);
+language.value = validIds.has(pref.lang) ? pref.lang : 'auto';
 tones.checked = !!pref.tones;
 if (pref.mode === 'reading' || pref.mode === 'singing') mode = pref.mode;
 source.value = safeRead('evo-source', '') || '';
 
 function currentLang() {
-  return language.value === 'auto' ? detect(source.value) : language.value;
+  return language.value === 'auto' ? detectLanguage(source.value) : language.value;
 }
 
 function syncModeButtons() {
@@ -66,69 +91,100 @@ function syncModeButtons() {
 
 function update() {
   const lang = currentLang();
+  const meta = getLanguage(lang);
+  const label = meta?.label || lang;
+
   $('detected').textContent = language.value === 'auto'
-    ? (source.value.trim() ? `${LANGS[lang]} · Auto` : 'Auto')
-    : LANGS[lang];
+    ? (source.value.trim() ? `${label} · Auto` : 'Auto')
+    : label;
+
   $('char-count').textContent = `${[...source.value].length.toLocaleString('id-ID')} karakter`;
 
-  const hideTones = lang === 'en' || mode === 'singing';
+  const hideTones = mode === 'singing' || !meta?.tone;
   tones.disabled = hideTones;
   if (tonesWrap) tonesWrap.classList.toggle('hidden', hideTones);
 
-  btn.disabled = !index || !source.value.trim();
+  btn.disabled = !source.value.trim();
   $('copy').disabled = !output.value;
   $('download').disabled = !output.value;
 
-  $('guide').textContent = lang === 'en'
-    ? 'é = e seperti “enak”; e = e pepet seperti “tenang”. th: ujung lidah di antara gigi, hembuskan; dh: sama tetapi bersuara. sy ≈ sh, zh ≈ s bersuara pada vision. ii/uu = vokal lebih panjang.'
-    : lang === 'zh'
-      ? 'q / ch dan p / ph / t / th / k / kh dibedakan lewat hembusan udara; sy adalah bunyi lembut dengan lidah di depan. yu = i dengan bibir membulat. Nada: 1 datar tinggi, 2 naik, 3 turun-naik, 4 turun, 5 netral.'
-      : 'ch lebih berhembus dari c; ph/th/kh punya hembusan udara. oi/eng mewakili beberapa vokal bulat. Nada Jyutping: 1 tinggi, 2 naik, 3 tengah, 4 rendah turun, 5 rendah naik, 6 rendah datar. Pilih Kanton secara manual karena aksara Han juga digunakan dalam Mandarin.';
+  $('guide').textContent = meta?.note || 'Ejaan Indonesia adalah pendekatan bunyi; periksa ucapan nama diri dan dialek.';
 
   safeSave('evo-settings', { lang: language.value, tones: tones.checked, mode });
   safeSave('evo-source', source.value);
   updateVoice();
 }
 
-function run() {
-  if (!index || !source.value.trim()) return;
-  const r = convert(source.value, currentLang(), dicts, index, {
-    hyphen: mode === 'reading',
-    tones: tones.checked && mode === 'reading',
-    custom
-  });
-  output.value = r.plain;
-  $('roman').textContent = r.roman;
-  $('result-info').textContent = `${r.count.toLocaleString('id-ID')} kata / suku`;
+async function run() {
+  const text = source.value;
+  if (!text.trim()) return;
 
+  const token = ++runToken;
   const note = $('conversion-note');
-  if (r.unknown.length) {
-    note.textContent = `Perlu dicek: ${r.unknown.slice(0, 12).join(', ')}${r.unknown.length > 12 ? '…' : ''}`;
+  const lang = currentLang();
+  const meta = getLanguage(lang);
+
+  btn.disabled = true;
+  note.textContent = `Memproses (${meta?.label || lang})…`;
+  note.classList.remove('warn');
+
+  try {
+    const r = await convertText(text, language.value, {
+      mode,
+      hyphen: mode === 'reading',
+      tones: tones.checked && mode === 'reading',
+      markStress: false,
+      custom
+    });
+
+    // Guard against stale async conversion overwriting newer input
+    if (token !== runToken) return;
+
+    output.value = r.plain;
+    $('roman').textContent = r.roman || r.standard || '—';
+    $('result-info').textContent = `${r.count.toLocaleString('id-ID')} kata / suku`;
+
+    const notes = [];
+    if (r.unknown?.length) {
+      notes.push(`Perlu dicek: ${r.unknown.slice(0, 10).join(', ')}${r.unknown.length > 10 ? '…' : ''}`);
+    }
+    if (r.warnings?.length) {
+      notes.push(r.warnings[0]);
+    }
+
+    if (notes.length) {
+      note.textContent = notes.join(' · ');
+      note.classList.add('warn');
+    } else {
+      note.textContent = `Selesai · ${getLanguage(r.language)?.label || r.language}`;
+      note.classList.remove('warn');
+    }
+  } catch (e) {
+    if (token !== runToken) return;
+    note.textContent = `Gagal mengonversi: ${e.message || e}`;
     note.classList.add('warn');
-  } else {
-    note.textContent = 'Selesai dikonversi secara lokal.';
-    note.classList.remove('warn');
+    console.error(e);
+  } finally {
+    if (token === runToken) update();
   }
-  update();
 }
 
 function setMode(m) {
   mode = m;
   syncModeButtons();
   update();
-  if (output.value) run();
+  if (output.value && source.value.trim()) run();
 }
 
 function getVoice() {
   if (!('speechSynthesis' in window)) return null;
   const lang = currentLang();
-  const prefix = lang === 'en' ? 'en' : lang === 'zh' ? 'zh' : 'yue';
-  return speechSynthesis.getVoices()
-    .filter(v => v.localService)
-    .find(v => lang === 'yue'
-      ? /^yue|^zh[-_]HK/i.test(v.lang)
-      : v.lang.toLowerCase().startsWith(prefix) && (lang !== 'zh' || (!/^zh[-_]hk/i.test(v.lang) && !/cantonese/i.test(v.name)))
-    ) || null;
+  const locale = (getLanguage(lang)?.locale || lang).toLowerCase();
+  const prefix = locale.split('-')[0];
+  const voices = speechSynthesis.getVoices().filter(v => v.localService);
+  return voices.find(v => v.lang.toLowerCase() === locale)
+    || voices.find(v => v.lang.toLowerCase().startsWith(prefix))
+    || null;
 }
 
 function updateVoice() {
@@ -165,23 +221,25 @@ output.addEventListener('input', update);
 
 language.addEventListener('change', () => {
   update();
-  if (output.value) run();
+  if (output.value && source.value.trim()) run();
 });
 
 tones.addEventListener('change', () => {
   update();
-  if (output.value) run();
+  if (output.value && source.value.trim()) run();
 });
 
 btn.onclick = run;
 
 $('example').onclick = () => {
-  source.value = samples[currentLang()];
+  const meta = getLanguage(currentLang());
+  source.value = meta?.sample || 'Hello, how are you?';
   update();
-  if (index) run();
+  run();
 };
 
 $('clear').onclick = () => {
+  runToken++;
   source.value = '';
   output.value = '';
   $('roman').textContent = 'Belum ada hasil.';
@@ -240,7 +298,7 @@ function renderCustom() {
       delete custom[word];
       safeSave('evo-custom', custom);
       renderCustom();
-      if (output.value) run();
+      if (output.value && source.value.trim()) run();
     };
     row.append(span, del);
     list.append(row);
@@ -258,7 +316,7 @@ $('custom-form').onsubmit = e => {
   e.target.reset();
   renderCustom();
   notice('Pengucapan khusus tersimpan.');
-  if (output.value) run();
+  if (output.value && source.value.trim()) run();
 };
 
 renderCustom();
@@ -278,44 +336,49 @@ $('install').onclick = async () => {
   }
 };
 
-async function boot() {
-  try {
-    const r = await fetch('/data/index.json');
-    if (!r.ok) throw Error('index');
-    const meta = await r.json();
-    await Promise.all(Object.entries(meta.files).map(async ([lang, files]) => {
-      const pieces = await Promise.all(files.map(async f => {
-        const res = await fetch(`/${f}`);
-        if (!res.ok) throw Error(f);
-        return res.text();
-      }));
-      dicts[lang] = readDict(pieces.join(''));
-      if (dicts[lang].size !== meta.counts[lang]) throw Error(`Kamus tidak lengkap: ${lang}`);
-    }));
-    index = meta;
-    $('conversion-note').textContent = 'Kamus lokal siap.';
-    update();
-    if (source.value.trim()) run();
-  } catch (e) {
-    $('conversion-note').textContent = 'Gagal memuat kamus. Buka kembali dengan internet sekali.';
-    $('conversion-note').classList.add('warn');
-    console.error(e);
+async function initOffline() {
+  const statusEl = $('offline-status');
+  if (!('serviceWorker' in navigator)) {
+    statusEl.textContent = 'Offline tidak didukung';
+    return;
   }
 
-  if ('serviceWorker' in navigator) {
-    try {
-      await navigator.serviceWorker.register('/sw.js');
-      await navigator.serviceWorker.ready;
-      const s = $('offline-status');
-      s.classList.add('ready');
-      s.innerHTML = '<i></i> Siap offline';
-    } catch {
-      $('offline-status').textContent = 'Cache offline belum siap';
+  try {
+    await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    const ready = await isOfflineReady(['en', 'zh', 'yue']);
+    if (ready) {
+      statusEl.classList.add('ready');
+      statusEl.innerHTML = '<i></i> Siap offline';
+    } else {
+      statusEl.classList.remove('ready');
+      statusEl.innerHTML = '<i></i> Online · 66 bahasa';
+      statusEl.style.cursor = 'pointer';
+      statusEl.title = 'Klik untuk mengunduh kamus utama agar bisa offline';
+      statusEl.onclick = async () => {
+        statusEl.onclick = null;
+        statusEl.style.cursor = '';
+        try {
+          await prepareOffline(['en', 'zh', 'yue'], {
+            onProgress: ({ done, total }) => {
+              statusEl.innerHTML = `<i></i> Unduh offline ${done}/${total}`;
+            }
+          });
+          statusEl.classList.add('ready');
+          statusEl.innerHTML = '<i></i> Siap offline';
+          notice('Kamus utama siap dipakai offline.');
+        } catch (err) {
+          statusEl.innerHTML = '<i></i> Gagal unduh offline';
+          console.error(err);
+        }
+      };
     }
-  } else {
-    $('offline-status').textContent = 'Offline tidak didukung';
+  } catch {
+    statusEl.textContent = 'Cache offline belum siap';
   }
 }
 
 update();
-boot();
+$('conversion-note').textContent = 'Engine v2 siap · 66 bahasa.';
+initOffline();
+if (source.value.trim()) run();
