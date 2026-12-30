@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'evo-phonetics-shell-v2.3.0';
+const SHELL_CACHE = 'evo-phonetics-shell-v2.3.1';
 const ENGINE_CACHE = 'evophonetic-engine-v2-assets';
 const SHELL = [
   '/',

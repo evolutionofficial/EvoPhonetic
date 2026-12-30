@@ -11,7 +11,7 @@ import {prepareArabic} from './arabic.js';
 import {convertChurchLatin} from './latin.js';
 import {convert as convertLegacy,readDict} from '../engine.js';
 export {LANGUAGES,LANGS,detectLanguage,normalizeLanguage,ipaToIndonesian,stripSongSections,splitSongSections,detectLanguages,segmentLanguages,getSpeechSegments};
-export const ENGINE_VERSION='2.3.0';
+export const ENGINE_VERSION='2.3.1';
 const base=new URL('./',import.meta.url), url=(p)=>new URL(p,base).href;
 const CORE=['index.js','languages.js','sections.js','pinyin.js','auto-segments.js','audience.js','ipa.js','thai.js','korean.js','japanese.js','arabic.js','latin.js','../engine.js'];
 const JA_DICT=['base','cc','check','tid_map','tid_pos','tid','unk_char','unk_compat','unk_invoke','unk_map','unk_pos','unk'].map(x=>'vendor/ja/dict/'+x+'.dat.gz');
@@ -78,7 +78,13 @@ export function createEngine({loadText=fetchText,createJapaneseTokenizer=null}={
     if(!line.trim())return{plain:line,roman:line,ipa:line,count:0,unknown:[],warnings:[]};
     if(!/[\p{L}\p{N}]/u.test(line))return{plain:line,roman:line,ipa:line,count:0,unknown:[],warnings:[]};
     const arabic=l.backend==='arabic'?prepareArabic(line):null;
-    const ipa=engine.textToIpa(arabic?.normalized||line);
+    let ipa=engine.textToIpa(arabic?.normalized||line);
+    if(lang==='id'){
+     ipa=ipa.replace(/ç/g,'ʃ');
+     // eSpeak sometimes appends a synthetic period. Auto mode already keeps
+     // the source line's punctuation outside the converted language span.
+     if(!/[.!?…。！？]\s*$/u.test(line))ipa=ipa.replace(/[.!?]+(?=\s*$)/u,'');
+    }
     if(!ipa.trim())return{plain:'['+line+']',roman:'',ipa:'['+line+']',unknown:[line],warnings:['Engine tidak menghasilkan pengucapan untuk baris ini.'],count:wordCount(line)};
     const mapped=ipaToIndonesian(ipa,{...o,lang});
     const unknown=[...mapped.unknown,...(arabic?.unknown||[])];
@@ -90,6 +96,8 @@ export function createEngine({loadText=fetchText,createJapaneseTokenizer=null}={
     return{plain:padStart+mapped.plain.trim()+padEnd,roman:padStart+ipa.trim()+padEnd,ipa:padStart+ipa.trim()+padEnd,unknown,warnings,count:wordCount(line)};
    });
   }
+  // Native Indonesian spelling is already readable to Indonesian speakers.
+  if(lang==='id'&&o.audience==='id')return {...result,plain:text};
   if(o.audience!=='id'){
    // Mandarin readers can already read Hanzi and standard Hanyu Pinyin.
    // Do not guess semantic characters from Pinyin-only input.

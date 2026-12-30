@@ -135,7 +135,10 @@ function mandarinGroup(g){
  return prefix+hanSyllable(on,fin)+after.map(extra).join('')
 }
 function respellStream(ipa,audience,opts={}){
- let out='',unknown=new Set(),i=0;const text=String(ipa).normalize('NFC');
+ let out='',unknown=new Set(),i=0;let text=String(ipa).normalize('NFC');
+ // In Indonesian, an intervocalic y/w is usually the next syllable's onset
+ // (e.g. /sa.ja/, /dʒi.wa/), not an English-style vowel diphthong.
+ if(opts.lang==='id')text=text.replace(/([aɑæɐəɛeiouɔʊɪʌ])([ˈˌ]?)([jw])(?=[ˈˌ]?[aɑæɐəɛeiouɔʊɪʌ])/gu,'$1.$2$3');
  while(i<text.length){let c=text[i];if(c==='['){let end=text.indexOf(']',i+1);if(end>=0){out+=text.slice(i,end+1);i=end+1;continue}}
   if(c==='('){let m=text.slice(i).match(/^\([a-z]{2,3}\)/i);if(m){i+=m[0].length;continue}}
   if(!LETTER.test(c)){out+=c;i++;continue}

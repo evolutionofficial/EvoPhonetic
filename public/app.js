@@ -402,20 +402,20 @@ async function initOffline() {
     });
     checkUpdate();
     await navigator.serviceWorker.ready;
-    const ready = await isOfflineReady(['en', 'zh', 'yue']);
+    const ready = await isOfflineReady(['id', 'en', 'zh', 'yue']);
     if (ready) {
       statusEl.classList.add('ready');
       statusEl.innerHTML = '<i></i> Siap offline';
     } else {
       statusEl.classList.remove('ready');
-      statusEl.innerHTML = '<i></i> Online · 66 bahasa';
+      statusEl.innerHTML = `<i></i> Online · ${LANGUAGES.length} bahasa`;
       statusEl.style.cursor = 'pointer';
       statusEl.title = 'Klik untuk mengunduh kamus utama agar bisa offline';
       statusEl.onclick = async () => {
         statusEl.onclick = null;
         statusEl.style.cursor = '';
         try {
-          await prepareOffline(['en', 'zh', 'yue'], {
+          await prepareOffline(['id', 'en', 'zh', 'yue'], {
             onProgress: ({ done, total }) => {
               statusEl.innerHTML = `<i></i> Unduh offline ${done}/${total}`;
             }
@@ -557,6 +557,6 @@ window.addEventListener('keydown', e => {
 
 
 update();
-$('conversion-note').textContent = `Engine v${ENGINE_VERSION} siap · 66 bahasa.`;
+$('conversion-note').textContent = `Engine v${ENGINE_VERSION} siap · ${LANGUAGES.length} bahasa.`;
 initOffline();
 if (source.value.trim()) run();

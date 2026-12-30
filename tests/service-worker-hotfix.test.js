@@ -28,7 +28,7 @@ test('hotfix service worker updates the parser without deleting downloaded dicti
  for(const name of ['install','activate']){let done;handlers[name]({waitUntil:p=>{done=p}});await done}
  assert.equal(controlled,true);
  assert.equal(await caches.has('evo-phonetics-shell-v2.1.1'),false);
- assert.equal(await caches.has('evo-phonetics-shell-v2.3.0'),true);
+ assert.equal(await caches.has('evo-phonetics-shell-v2.3.1'),true);
  assert.equal(await (await engine.match('/engine.js')).text(),'fixed parser');
  assert.equal(await (await engine.match('/data/zh-0.txt')).text(),'downloaded dictionary');
  for(const name of ['index.js','languages.js','sections.js','pinyin.js','auto-segments.js','audience.js','ipa.js','thai.js','korean.js','japanese.js','arabic.js','latin.js'])assert.equal(await (await engine.match('/engine-v2/'+name)).text(),'other shell');

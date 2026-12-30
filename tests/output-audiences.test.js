@@ -59,3 +59,20 @@ test('offline module is included and unknown output target rejects clearly', asy
  assert.ok(getOfflineAssets(['ko','en','zh']).some(x=>x.endsWith('/audience.js')));
  await assert.rejects(go('Hello','en','fr'),/Bahasa hasil tidak didukung/);
 });
+test('Indonesian source is detected and respelled for all three audiences',async()=>{
+ const s='[Verse 1]\nCinta, hati, jiwa.\nSaya sedang belajar menyanyi.\n[Bridge]\nKami ingin memenangkan pertandingan!';
+ const id=await go(s,'auto','id'),en=await go(s,'auto','en'),zh=await go(s,'auto','zh');
+ for(const r of [id,en,zh]){assert.equal(r.language,'id');assert.deepEqual(r.unknown,[]);assert.equal(r.plain.split('\n').length,5);assert.equal(r.plain.split('\n')[0],'[Verse 1]');assert.equal(r.plain.split('\n')[3],'[Bridge]');}
+ assert.equal(id.plain,s);
+ assert.match(en.plain,/cheen-tah, hah-tee, jee-wah\./);
+ assert.match(en.plain,/sah-yah/);assert.doesNotMatch(en.plain,/\.\.|\[Cinta\]/);
+ assert.match(zh.plain,/\p{Script=Han}/u);
+ assert.ok(getOfflineAssets(['id']).some(x=>x.includes('ephone')));
+});
+test('Indonesian auto detection handles mixed English and inflections',async()=>{
+ const r=await go('Aku sedang belajar, my friend!', 'auto','en');
+ assert.equal(r.language,'multi');assert.ok(r.languages.includes('id'));assert.ok(r.languages.includes('en'));
+ assert.equal((await go('Cinta','auto','en')).language,'id');
+ assert.equal((await go('Kami menghadapi masalah bersama.','auto','en')).language,'id');
+ assert.equal((await go('Hello my friend!','auto','en')).language,'en');
+});

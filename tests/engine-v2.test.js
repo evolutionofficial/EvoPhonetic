@@ -19,7 +19,8 @@ test('all advertised languages load and convert a representative sentence with n
   const result=await engine.convertText(lang.sample,lang.id);
   assert.equal(result.language,lang.id,lang.id);
   assert.ok(result.plain.trim()&&result.roman.trim(),lang.id);
-  assert.notEqual(result.plain,lang.sample,lang.id);
+  if(lang.id==='id')assert.equal(result.plain,lang.sample,lang.id);
+  else assert.notEqual(result.plain,lang.sample,lang.id);
   assert.deepEqual(result.unknown,[],lang.id);
   assert.ok(!/[\p{Script=Han}\p{Script=Hangul}\p{Script=Thai}\p{Script=Cyrillic}\p{Script=Arabic}]/u.test(result.plain),lang.id);
  }

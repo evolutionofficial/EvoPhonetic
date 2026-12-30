@@ -1,9 +1,10 @@
 import {stripSongSections} from './sections.js';
-import {makeAutoSegments} from './auto-segments.js';
+import {makeAutoSegments,detectLatinLanguage} from './auto-segments.js';
 import {looksLikePinyin} from './pinyin.js';
 // Only voices deliberately selected and exercised by the engine regression tests.
 // id, label (Indonesian), backend, voice, script, priority, sample.
 const definitions=[
+['id','Indonesia','ipa','id','Latn',1,'Selamat pagi, saya sedang belajar bahasa Indonesia.'],
 ['en','Inggris Amerika','legacy','en-US','Latn',1,'Hello, how are you?'],
 ['en-gb','Inggris British','ipa','en','Latn',1,'I thought the water was cold.'],
 ['zh','Mandarin','legacy','zh-CN','Hani',1,'你好，我喜欢音乐。'],
@@ -72,6 +73,7 @@ const definitions=[
 ['mn','Mongolia','ipa','mn','Cyrl',2,'Сайн байна уу?'],
 ];
 const notes={
+ 'id':'Bahasa Indonesia (bukan Melayu). Pilih hasil English atau Mandarin untuk panduan bunyi penutur bahasa tersebut.',
  'zh':'Mandarin Hanzi dan Pinyin. Pinyin bertanda nada dapat dideteksi otomatis; untuk Pinyin tanpa tanda nada, pilih Mandarin secara manual.',
  'ko':'Pengucapan Hangul (batchim, liaison, asimilasi), bukan romanisasi huruf per huruf.',
  'th':'Kamus IPA Thai; kata tanpa spasi disegmentasi. Kata di luar kamus ditandai; nada opsional (1 tengah, 2 rendah, 3 turun, 4 tinggi, 5 naik).',
@@ -90,11 +92,11 @@ const notes={
  'vi-central':'Dialek Vietnam Tengah; angka nada mengikuti engine.',
  'vi-south':'Dialek Vietnam Selatan; angka nada mengikuti engine.',
 };
-const standardLocale={'en':'en-US','en-gb':'en-GB','zh':'zh-CN','yue':'yue-HK','ko':'ko-KR','ja':'ja-JP','th':'th-TH','ar':'ar','es-419':'es-MX','pt-br':'pt-BR','vi-central':'vi-VN','vi-south':'vi-VN','la-church':'la'};
+const standardLocale={'id':'id-ID','ms':'ms-MY','en':'en-US','en-gb':'en-GB','zh':'zh-CN','yue':'yue-HK','ko':'ko-KR','ja':'ja-JP','th':'th-TH','ar':'ar','es-419':'es-MX','pt-br':'pt-BR','vi-central':'vi-VN','vi-south':'vi-VN','la-church':'la'};
 export const LANGUAGES=Object.freeze(definitions.map(([id,label,backend,voice,script,priority,sample])=>Object.freeze({id,label,backend,voice,script,priority,sample,locale:standardLocale[id]||id,note:notes[id]||'Ejaan Indonesia adalah pendekatan bunyi IPA. Periksa ucapan nama diri dan dialek.',tone:['zh','yue','th','vi','vi-central','vi-south'].includes(id)})));
 export const LANGS=Object.freeze(Object.fromEntries(LANGUAGES.map(l=>[l.id,l.label])));
 export const LANGUAGE_BY_ID=new Map(LANGUAGES.map(l=>[l.id,l]));
-const aliases={'en-us':'en','en-US':'en','en-GB':'en-gb','cmn':'zh','zh-cn':'zh','zh-CN':'zh','zh-hk':'yue','yue-HK':'yue','ko-KR':'ko','ja-JP':'ja','th-TH':'th','pt-BR':'pt-br','la-ecclesiastical':'la-church'};
+const aliases={'id-id':'id','id-ID':'id','in':'id','ms-MY':'ms','ms-my':'ms','en-us':'en','en-US':'en','en-GB':'en-gb','cmn':'zh','zh-cn':'zh','zh-CN':'zh','zh-hk':'yue','yue-HK':'yue','ko-KR':'ko','ja-JP':'ja','th-TH':'th','pt-BR':'pt-br','la-ecclesiastical':'la-church'};
 export function normalizeLanguage(id){return aliases[id]||id}
 export function detectPrimaryLanguage(text){
  text=stripSongSections(text);
@@ -115,7 +117,7 @@ export function detectPrimaryLanguage(text){
  if(/\p{Script=Devanagari}/u.test(text))return 'hi';
  if(/\p{Script=Cyrillic}/u.test(text)){if(/[іїєґ]/iu.test(text))return 'uk';if(/[әғқңұүһ]/iu.test(text))return 'kk';if(/[ө]/iu.test(text))return 'mn';return 'ru'}
  if(/\p{Script=Han}/u.test(text)||looksLikePinyin(text))return 'zh';
- return 'en'; // Latin script is intrinsically ambiguous; choose language manually.
+ return detectLatinLanguage(text); // Weak Latin-script evidence still needs manual selection.
 }
 
 export const segmentLanguages=text=>makeAutoSegments(text,detectPrimaryLanguage);
