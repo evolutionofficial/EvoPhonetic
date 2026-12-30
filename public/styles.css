@@ -1276,3 +1276,8 @@ pre,
     display: none;
   }
 }
+
+/* Output audience selector, using the existing result-panel palette. */
+.audience-select { font: inherit; font-size: 12px; cursor: pointer; max-width: 12rem; min-width: 0; padding: 5px 8px; text-transform: none; }
+.audience-select option { background: #111827; color: #f1f5f9; }
+@media (max-width: 460px) { .audience-select { max-width: 9rem; font-size: 11px; } }

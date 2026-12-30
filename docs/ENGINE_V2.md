@@ -74,3 +74,18 @@ All registry entries have representative smoke samples in `languages.js` and aut
 The shell cache version must never be rolled back during UI edits. Keep the current engine imports and all local engine modules in the service worker's shell list. Installation precaches with HTTP cache revalidation and activation replaces old shells and refreshes core files in the persistent engine cache without deleting downloaded dictionaries. Root navigation with tracking query parameters uses the same current cached shell. The app checks for updates on startup, focus/visibility, and reconnect; it reloads after a new controller takes over unless edited output or playback needs protection. A client still running an earlier release may require one manual refresh after activation.
 
 Before any Pages deployment, sync the latest main branch, run `npm test`, and use the complete current build (including the engine). Do not overwrite `public/sw.js` or `public/app.js` from an older local UI working copy. `public/_headers` keeps the service worker and core HTTP assets revalidated. UI-only releases keep engine behavior and should bump the shell release atomically if shell assets change, updating the corresponding version identifier and test.
+
+## Reader-language output (v2.3.0)
+
+The input language and reader language are independent. `AUDIENCES` exposes the supported audience IDs and notes: `id` (Indonesia, default), `en` (English-style respelling), and `zh` (Mandarin-oriented Hanzi sound approximation).
+
+```js
+const result = await convertText(source, 'auto', {mode:'singing', audience:'en'});
+// result.plain is the selected audience's pronunciation guide
+// result.audience records the choice; result.language / languages still describe the source
+// result.roman / standard, source-language detection, section labels and TTS are unchanged
+```
+
+This is sound respelling, not translation. The target mapping uses source phonetic representations (CMU ARPAbet, Pinyin, Jyutping, post-G2P Korean Hangul, Japanese kana readings, native IPA and ecclesiastical Latin rules). Mandarin target uses approximate Chinese syllables and may insert vowels for consonants that cannot end a Mandarin syllable. A Mandarin source remains its original Hanzi or Pinyin, since semantic Hanzi cannot be inferred reliably from Pinyin alone. English and Mandarin approximations do not claim native accent/tone accuracy. The optional numeric tone indicator and Indonesian custom overrides apply to the Indonesian target only; other targets use their own conventions. Section metadata and line breaks are preserved for all three targets. No additional online services or large downloads are required.
+
+The new audience selector in the result header persists locally and re-runs conversion on change; Copy/Download refer to the selected result. The pronunciation module is part of the precached shell and offline-asset registry. Keep the existing API bypass and UI functionality when deploying from main. Before publishing, ensure any newer local UI changes are merged with this commit, not overwritten, and include the existing Pages Functions build.

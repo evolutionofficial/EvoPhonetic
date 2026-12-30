@@ -231,7 +231,12 @@
           <div class="panelhead">
             <div class="panel-title">
               <span class="index-label">HASIL</span>
-              <span class="pill output-pill">FONETIK</span>
+              <label class="sr" for="audience">Ejaan hasil</label>
+              <select id="audience" class="pill output-pill audience-select" aria-label="Ejaan hasil">
+                <option value="id">Indonesia</option>
+                <option value="en">English</option>
+                <option value="zh">中文 / Mandarin</option>
+              </select>
             </div>
             <div class="mini-actions">
               <button id="copy" class="cta-btn cta-copy" type="button" disabled>Salin</button>

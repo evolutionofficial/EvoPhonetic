@@ -24,14 +24,14 @@ test('hotfix service worker updates the parser without deleting downloaded dicti
  await engine.put('/data/zh-0.txt',new Response('downloaded dictionary'));
  const handlers={};let controlled=false;
  const self={location:{origin},addEventListener:(event,handler)=>{handlers[event]=handler},skipWaiting:async()=>{},clients:{claim:async()=>{controlled=true}}};
- vm.runInNewContext(await readFile(new URL('../public/sw.js',import.meta.url),'utf8'),{self,caches,URL,Request,location:self.location,fetch:async()=>{throw Error('unexpected network request')}});
+ vm.runInNewContext(await readFile(new URL('../public/sw.js',import.meta.url),'utf8'),{self,caches,URL,Request,location:self.location,fetch:async req=>{if(new URL(req.url).pathname==='/api/lyrics')return new Response('network API');throw Error('unexpected network request')}});
  for(const name of ['install','activate']){let done;handlers[name]({waitUntil:p=>{done=p}});await done}
  assert.equal(controlled,true);
  assert.equal(await caches.has('evo-phonetics-shell-v2.1.1'),false);
- assert.equal(await caches.has('evo-phonetics-shell-v2.2.1'),true);
+ assert.equal(await caches.has('evo-phonetics-shell-v2.3.0'),true);
  assert.equal(await (await engine.match('/engine.js')).text(),'fixed parser');
  assert.equal(await (await engine.match('/data/zh-0.txt')).text(),'downloaded dictionary');
- for(const name of ['index.js','languages.js','sections.js','pinyin.js','auto-segments.js','ipa.js','thai.js','korean.js','japanese.js','arabic.js','latin.js'])assert.equal(await (await engine.match('/engine-v2/'+name)).text(),'other shell');
+ for(const name of ['index.js','languages.js','sections.js','pinyin.js','auto-segments.js','audience.js','ipa.js','thai.js','korean.js','japanese.js','arabic.js','latin.js'])assert.equal(await (await engine.match('/engine-v2/'+name)).text(),'other shell');
  let response;handlers.fetch({request:new Request(origin+'/engine.js'),respondWith:p=>{response=p}});
  assert.equal(await (await response).text(),'fixed parser');
  handlers.fetch({request:new Request(origin+'/?utm_source=chatgpt.com'),respondWith:p=>{response=p}});
@@ -40,6 +40,8 @@ test('hotfix service worker updates the parser without deleting downloaded dicti
  assert.equal(await (await response).text(),'fixed app');
  handlers.fetch({request:new Request(origin+'/data/zh-0.txt'),respondWith:p=>{response=p}});
  assert.equal(await (await response).text(),'downloaded dictionary');
+ handlers.fetch({request:new Request(origin+'/api/lyrics?q=test'),respondWith:p=>{response=p}});
+ assert.equal(await (await response).text(),'network API');
 });
 
 test('release cache and engine versions agree and update checks bypass browser cache',async()=>{

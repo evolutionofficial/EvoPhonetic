@@ -1,3 +1,4 @@
+import {arpaIPA,pinyinIPA,jyutpingIPA} from './engine-v2/audience.js';
 /* Evo Phonetics — deterministic phonetic respelling, no network inference. */
 export const LANGS={en:'Inggris',zh:'Mandarin',yue:'Kanton'};
 const MANDARIN_PHRASES={
@@ -40,14 +41,14 @@ export function detect(text){return /\p{Script=Han}/u.test(text)?'zh':'en'}
 function convertHan(run,lang,dict,opts,stats){let chars=[...run],out=[],roman=[];let phrase=lang==='zh'?MANDARIN_PHRASES:CANTONESE_PHRASES;
 for(let i=0;i<chars.length;){let p=null,n=0;for(let k=Math.min(8,chars.length-i);k>=2;k--){let v=phrase[chars.slice(i,i+k).join('')];if(v){p=v.split(' ');n=k;break}}if(!p){let ch=chars[i];let val=dict.get(ch);if(!val){stats.unknown.add(ch);p=[ch]}else p=[val];n=1}for(let j=0;j<p.length;j++){let val=p[j],ch=chars[i+Math.min(j,n-1)];roman.push(val);out.push({ch,val})}i+=n}
 let plain=out.map(({ch,val},i)=>{if(/\p{Script=Han}/u.test(val))return val;if(lang==='yue')return yueSound(val,opts.tones);let res=pinSound(val,opts.tones);if(opts.tones){let a=pinyinParts(val).tone,b=out[i+1]?pinyinParts(out[i+1].val).tone:0;let t=a;if(ch==='不'&&b===4)t=2;else if(ch==='一'&&b&&b!==5)t=b===4?2:4;else if(a===3&&b===3)t=2;if(t!==a)res=res.replace(/\d$/,String(t))}return res});
-return{plain:plain.join(' '),roman:roman.join(' ')}}
-export function convert(text,lang,dicts,index,opts={}){const stats={unknown:new Set(),words:0};const dictionary=dicts[lang]||new Map;let plain='',roman='';
+return{plain:plain.join(' '),roman:roman.join(' '),ipa:out.map(({val})=>/\p{Script=Han}/u.test(val)?'['+val+']':lang==='yue'?jyutpingIPA(val):pinyinIPA(val)).join(' ')}}
+export function convert(text,lang,dicts,index,opts={}){const stats={unknown:new Set(),words:0};const dictionary=dicts[lang]||new Map;let plain='',roman='',ipa='';
 const tokens=text.replace(/\r\n?/g,'\n').match(/\p{Script=Han}+|[A-Za-z]+(?:['’][A-Za-z]+)*|[^\p{Script=Han}A-Za-z]+/gu)||[];
-for(let t of tokens){if(/\p{Script=Han}/u.test(t)&&lang!=='en'){let r=convertHan(t,lang,dictionary,opts,stats);plain+=r.plain;roman+=r.roman;stats.words+=[...t].length;continue}
-if(/^[A-Za-z]/.test(t)){let w=t.toLowerCase().replace(/’/g,"'"),raw=dicts.en?.get(w);let result,phon;
-if(opts.custom?.[w]&&lang==='en'){result=opts.custom[w];phon='(custom)'}
-else if(raw){let p=decodeArpa(raw,index);result=EN_OVERRIDE[w]||arpaSound(p,opts.hyphen!==false);if(opts.hyphen===false)result=result.replace(/-/g,'');phon=p.map(x=>x.p+x.s).join(' ')}
-else{result=guessEnglish(w);phon='?';stats.unknown.add(t)}
-if(/^[A-Z]/.test(t))result=result.charAt(0).toUpperCase()+result.slice(1);plain+=result;roman+=phon;stats.words++;continue}
-plain+=t;roman+=t}
-return{plain,roman,unknown:[...stats.unknown],count:stats.words}}
+for(let t of tokens){if(/\p{Script=Han}/u.test(t)&&lang!=='en'){let r=convertHan(t,lang,dictionary,opts,stats);plain+=r.plain;roman+=r.roman;ipa+=r.ipa;stats.words+=[...t].length;continue}
+if(/^[A-Za-z]/.test(t)){let w=t.toLowerCase().replace(/’/g,"'"),raw=dicts.en?.get(w);let result,phon,sound;
+if(opts.custom?.[w]&&lang==='en'){result=opts.custom[w];phon='(custom)';sound=raw?arpaIPA(decodeArpa(raw,index)):'['+t+']'}
+else if(raw){let p=decodeArpa(raw,index);result=EN_OVERRIDE[w]||arpaSound(p,opts.hyphen!==false);if(opts.hyphen===false)result=result.replace(/-/g,'');phon=p.map(x=>x.p+x.s).join(' ');sound=arpaIPA(p)}
+else{result=guessEnglish(w);phon='?';sound='['+t+']';stats.unknown.add(t)}
+if(/^[A-Z]/.test(t))result=result.charAt(0).toUpperCase()+result.slice(1);plain+=result;roman+=phon;ipa+=sound;stats.words++;continue}
+plain+=t;roman+=t;ipa+=t}
+return{plain,roman,ipa,unknown:[...stats.unknown],count:stats.words}}

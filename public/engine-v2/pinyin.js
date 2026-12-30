@@ -1,5 +1,6 @@
 // Offline Hanyu Pinyin recognition. Whole-syllable validation prevents generic
 // accented Latin text from being misclassified just because it has diacritics.
+import {pinyinIPA} from './audience.js';
 import {pinSound} from '../engine.js';
 
 const SYLLABLES=new Set(`
@@ -93,5 +94,6 @@ export function convertPinyin(text,opts={}){
   count+=parts.length;
   return parts.map(p=>pinSound(p.base+String(p.tone),!!opts.tones)).join(' ');
  });
- return{plain,roman:text,count,unknown:[...unknown],warnings:unknown.size?['Sebagian kata bukan suku kata Pinyin yang dikenali; teks aslinya dipertahankan.']:[]};
+ const ipa=text.replace(words(),word=>{const parts=splitPinyinWord(word);return parts?parts.map(p=>pinyinIPA(p.base)).join(' '):'['+word+']'});
+ return{plain,roman:text,ipa,count,unknown:[...unknown],warnings:unknown.size?['Sebagian kata bukan suku kata Pinyin yang dikenali; teks aslinya dipertahankan.']:[]};
 }

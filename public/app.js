@@ -1,7 +1,11 @@
 import {
   LANGUAGES,
+  ENGINE_VERSION,
+  AUDIENCES,
   convertText,
   detectLanguage,
+  detectLanguages,
+  getSpeechSegments,
   getLanguage,
   prepareOffline,
   isOfflineReady
@@ -10,6 +14,7 @@ import {
 const $ = id => document.getElementById(id);
 const source = $('source');
 const output = $('output');
+const audience = $('audience');
 const language = $('language');
 const tones = $('tones');
 const tonesWrap = $('tones-wrap');
@@ -20,6 +25,7 @@ let custom = {};
 let installEvent;
 let timer;
 let runToken = 0;
+let outputEdited = false;
 
 function notice(msg) {
   const t = $('toast');
@@ -73,6 +79,7 @@ if (typeof custom !== 'object' || !custom) custom = {};
 const pref = safeRead('evo-settings', {});
 const validIds = new Set(['auto', ...LANGUAGES.map(l => l.id)]);
 language.value = validIds.has(pref.lang) ? pref.lang : 'auto';
+audience.value = AUDIENCES.some(a => a.id === pref.audience) ? pref.audience : 'id';
 tones.checked = !!pref.tones;
 if (pref.mode === 'reading' || pref.mode === 'singing') mode = pref.mode;
 source.value = safeRead('evo-source', '') || '';
@@ -92,7 +99,7 @@ function syncModeButtons() {
 function update() {
   const lang = currentLang();
   const meta = getLanguage(lang);
-  const label = meta?.label || lang;
+  const label = lang === 'multi' ? detectLanguages(source.value).map(id => getLanguage(id)?.label || id).join(' + ') : meta?.label || lang;
 
   $('detected').textContent = language.value === 'auto'
     ? (source.value.trim() ? `${label} · Auto` : 'Auto')
@@ -100,7 +107,7 @@ function update() {
 
   $('char-count').textContent = `${[...source.value].length.toLocaleString('id-ID')} karakter`;
 
-  const hideTones = mode === 'singing' || !meta?.tone;
+  const hideTones = audience.value !== 'id' || mode === 'singing' || !meta?.tone;
   tones.disabled = hideTones;
   if (tonesWrap) tonesWrap.classList.toggle('hidden', hideTones);
 
@@ -108,9 +115,9 @@ function update() {
   $('copy').disabled = !output.value;
   $('download').disabled = !output.value;
 
-  $('guide').textContent = meta?.note || 'Ejaan Indonesia adalah pendekatan bunyi; periksa ucapan nama diri dan dialek.';
+  $('guide').textContent = audience.value==='id' ? (meta?.note || AUDIENCES[0].note) : AUDIENCES.find(a=>a.id===audience.value)?.note;
 
-  safeSave('evo-settings', { lang: language.value, tones: tones.checked, mode });
+  safeSave('evo-settings', { lang: language.value, tones: tones.checked, mode, audience: audience.value });
   safeSave('evo-source', source.value);
   updateVoice();
 }
@@ -131,6 +138,7 @@ async function run() {
   try {
     const r = await convertText(text, language.value, {
       mode,
+      audience: audience.value,
       hyphen: mode === 'reading',
       tones: tones.checked && mode === 'reading',
       markStress: false,
@@ -141,6 +149,7 @@ async function run() {
     if (token !== runToken) return;
 
     output.value = r.plain;
+    outputEdited = false;
     $('roman').textContent = r.roman || r.standard || '—';
     $('result-info').textContent = `${r.count.toLocaleString('id-ID')} kata / suku`;
 
@@ -156,7 +165,7 @@ async function run() {
       note.textContent = notes.join(' · ');
       note.classList.add('warn');
     } else {
-      note.textContent = `Selesai · ${getLanguage(r.language)?.label || r.language}`;
+      note.textContent = `Selesai · ${r.languages?.length > 1 ? r.languages.map(id => getLanguage(id)?.label || id).join(' + ') : getLanguage(r.language)?.label || r.language}`;
       note.classList.remove('warn');
     }
   } catch (e) {
@@ -176,9 +185,8 @@ function setMode(m) {
   if (output.value && source.value.trim()) run();
 }
 
-function getVoice() {
+function getVoice(lang = currentLang()) {
   if (!('speechSynthesis' in window)) return null;
-  const lang = currentLang();
   const locale = (getLanguage(lang)?.locale || lang).toLowerCase();
   const prefix = locale.split('-')[0];
   const voices = speechSynthesis.getVoices().filter(v => v.localService);
@@ -187,37 +195,59 @@ function getVoice() {
     || null;
 }
 
+function voicePlan() {
+  return getSpeechSegments(source.value, language.value).map(piece => ({ ...piece, voice: getVoice(piece.language) }));
+}
+
 function updateVoice() {
-  const v = getVoice();
-  $('speak').disabled = !v || !source.value.trim();
-  $('speak').title = v ? `Suara lokal: ${v.name}` : 'Suara offline bahasa ini belum tersedia di perangkat';
+  const plan = voicePlan();
+  const missing = [...new Set(plan.filter(p => !p.voice).map(p => getLanguage(p.language)?.label || p.language))];
+  $('speak').disabled = !plan.length || missing.length > 0;
+  $('speak').title = missing.length ? `Suara offline belum tersedia: ${missing.join(', ')}` :
+    plan.length ? `Suara lokal: ${[...new Set(plan.map(p => p.voice.name))].join(', ')}` : 'Tidak ada lirik untuk dibaca';
 }
 
 if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', updateVoice);
 
+let speechRun = 0;
 $('speak').onclick = () => {
-  if (speechSynthesis.speaking) {
+  if (!('speechSynthesis' in window)) return;
+  if (speechSynthesis.speaking || speechSynthesis.pending) {
+    speechRun++;
     speechSynthesis.cancel();
     $('speak').textContent = '▶ Dengarkan';
     return;
   }
-  const v = getVoice();
-  if (!v) return;
-  const u = new SpeechSynthesisUtterance(source.value);
-  u.voice = v;
-  u.lang = v.lang;
-  u.rate = Number($('rate').value);
-  u.onend = u.onerror = () => {
-    $('speak').textContent = '▶ Dengarkan';
-  };
+  const plan = voicePlan();
+  if (!plan.length || plan.some(p => !p.voice)) return;
+  const token = ++speechRun;
+  const rate = Number($('rate').value);
   $('speak').textContent = '■ Stop';
-  speechSynthesis.speak(u);
+  plan.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p.text);
+    u.voice = p.voice;
+    u.lang = p.voice.lang;
+    u.rate = rate;
+    u.onend = () => { if (token === speechRun && i === plan.length - 1) $('speak').textContent = '▶ Dengarkan'; };
+    u.onerror = () => {
+      if (token !== speechRun) return;
+      speechRun++;
+      speechSynthesis.cancel();
+      $('speak').textContent = '▶ Dengarkan';
+    };
+    speechSynthesis.speak(u);
+  });
 };
 
 $('singing').onclick = () => setMode('singing');
 $('reading').onclick = () => setMode('reading');
 source.addEventListener('input', update);
-output.addEventListener('input', update);
+output.addEventListener('input', () => { outputEdited = true; update(); });
+
+audience.addEventListener('change', () => {
+  update();
+  if (source.value.trim()) run();
+});
 
 language.addEventListener('change', () => {
   update();
@@ -242,6 +272,7 @@ $('clear').onclick = () => {
   runToken++;
   source.value = '';
   output.value = '';
+  outputEdited = false;
   $('roman').textContent = 'Belum ada hasil.';
   $('result-info').textContent = 'Hasil dapat diedit langsung';
   const note = $('conversion-note');
@@ -344,7 +375,32 @@ async function initOffline() {
   }
 
   try {
-    await navigator.serviceWorker.register('/sw.js');
+    // Revalidate the service worker when returning to an installed PWA.
+    // A new controller has a complete, freshly precached release.
+    let hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) { hadController = true; return; }
+      if (reloading) return;
+      if (outputEdited || ('speechSynthesis' in window && speechSynthesis.speaking)) {
+        notice('Pembaruan siap. Muat ulang setelah selesai membaca atau menyunting hasil.');
+        return;
+      }
+      // Source/preferences are already persisted; save again before regenerating output.
+      safeSave('evo-source', source.value);
+      reloading = true;
+      location.reload();
+    });
+    const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+    const checkUpdate = () => {
+      if (navigator.onLine) registration.update().catch(() => {});
+    };
+    window.addEventListener('online', checkUpdate);
+    window.addEventListener('pageshow', checkUpdate);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkUpdate();
+    });
+    checkUpdate();
     await navigator.serviceWorker.ready;
     const ready = await isOfflineReady(['en', 'zh', 'yue']);
     if (ready) {
@@ -499,7 +555,8 @@ window.addEventListener('keydown', e => {
   }
 });
 
+
 update();
-$('conversion-note').textContent = 'Engine v2 siap · 66 bahasa.';
+$('conversion-note').textContent = `Engine v${ENGINE_VERSION} siap · 66 bahasa.`;
 initOffline();
 if (source.value.trim()) run();

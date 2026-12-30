@@ -2,6 +2,8 @@ import {LANGUAGES,LANGS,LANGUAGE_BY_ID,normalizeLanguage,detectLanguage,detectLa
 import {splitSongSections,stripSongSections} from './sections.js';
 import {convertPinyin,looksLikePinyin} from './pinyin.js';
 import {ipaToIndonesian} from './ipa.js';
+import {AUDIENCES,normalizeAudience,renderAudience,churchIPA} from './audience.js';
+export {AUDIENCES};
 import {convertThai,parseThaiDictionary} from './thai.js';
 import {convertKorean} from './korean.js';
 import {convertJapanese} from './japanese.js';
@@ -9,9 +11,9 @@ import {prepareArabic} from './arabic.js';
 import {convertChurchLatin} from './latin.js';
 import {convert as convertLegacy,readDict} from '../engine.js';
 export {LANGUAGES,LANGS,detectLanguage,normalizeLanguage,ipaToIndonesian,stripSongSections,splitSongSections,detectLanguages,segmentLanguages,getSpeechSegments};
-export const ENGINE_VERSION='2.2.1';
+export const ENGINE_VERSION='2.3.0';
 const base=new URL('./',import.meta.url), url=(p)=>new URL(p,base).href;
-const CORE=['index.js','languages.js','sections.js','pinyin.js','auto-segments.js','ipa.js','thai.js','korean.js','japanese.js','arabic.js','latin.js','../engine.js'];
+const CORE=['index.js','languages.js','sections.js','pinyin.js','auto-segments.js','audience.js','ipa.js','thai.js','korean.js','japanese.js','arabic.js','latin.js','../engine.js'];
 const JA_DICT=['base','cc','check','tid_map','tid_pos','tid','unk_char','unk_compat','unk_invoke','unk_map','unk_pos','unk'].map(x=>'vendor/ja/dict/'+x+'.dat.gz');
 const IPA_ASSETS=['vendor/ephone/ephone.js','vendor/ephone/lang/all.js','vendor/licenses/ephone-COPYING.txt','vendor/licenses/source-links.txt'];
 const JA_ASSETS=['vendor/ja/kuromoji.js',...JA_DICT,'vendor/licenses/kuromoji-LICENSE.txt','vendor/licenses/kuromoji-NOTICE.md'];
@@ -27,7 +29,7 @@ export function getOfflineAssets(ids=LANGUAGES.map(x=>x.id)){
 }
 async function fetchText(href){let r=await fetch(href);if(!r.ok)throw new Error('Aset engine gagal dimuat: '+href+' ('+r.status+')');return r.text()}
 function memo(fn){let p;return()=>p||(p=Promise.resolve().then(fn).catch(e=>{p=null;throw e}))}
-function preserveNewlines(text,worker){let results=text.split('\n').map(worker);return{plain:results.map(r=>r.plain).join('\n'),roman:results.map(r=>r.roman).join('\n'),unknown:[...new Set(results.flatMap(r=>r.unknown||[]))],warnings:[...new Set(results.flatMap(r=>r.warnings||[]))],count:results.reduce((a,r)=>a+(r.count||0),0)}}
+function preserveNewlines(text,worker){let results=text.split('\n').map(worker);return{plain:results.map(r=>r.plain).join('\n'),roman:results.map(r=>r.roman).join('\n'),ipa:results.map(r=>r.ipa??r.roman).join('\n'),unknown:[...new Set(results.flatMap(r=>r.unknown||[]))],warnings:[...new Set(results.flatMap(r=>r.warnings||[]))],count:results.reduce((a,r)=>a+(r.count||0),0)}}
 function wordCount(text){return(text.match(/[\p{L}\p{M}]+|[\p{N}]+/gu)||[]).length}
 export function createEngine({loadText=fetchText,createJapaneseTokenizer=null}={}){
  const legacy=memo(async()=>{let index=JSON.parse(await loadText(url('../data/index.json'))),dicts={};await Promise.all(Object.entries(index.files).map(async([l,files])=>{dicts[l]=readDict((await Promise.all(files.map(f=>loadText(url('../'+f))))).join(''));if(dicts[l].size!==index.counts[l])throw new Error('Kamus tidak lengkap: '+l)}));return{index,dicts}});
@@ -57,7 +59,7 @@ export function createEngine({loadText=fetchText,createJapaneseTokenizer=null}={
  // Metadata never enters a phonetic backend. Only lyric spans are converted.
  async function convertBody(text,lang,l,o,romanOnly){
   text=text.normalize('NFC');
-  if(!text.trim())return{plain:text,roman:text,unknown:[],warnings:[],count:0};
+  if(!text.trim())return{plain:text,roman:text,ipa:text,unknown:[],warnings:[],count:0};
   let result;
   if(lang==='zh'&&romanOnly)result=convertPinyin(text,o);
   else if(l.backend==='legacy'){
@@ -73,11 +75,11 @@ export function createEngine({loadText=fetchText,createJapaneseTokenizer=null}={
    const engine=await ephone();engine.setVoice(l.voice);
    // The engine is single-threaded and there are no awaits during setVoice + processing.
    result=preserveNewlines(text,line=>{
-    if(!line.trim())return{plain:line,roman:line,count:0,unknown:[],warnings:[]};
-    if(!/[\p{L}\p{N}]/u.test(line))return{plain:line,roman:line,count:0,unknown:[],warnings:[]};
+    if(!line.trim())return{plain:line,roman:line,ipa:line,count:0,unknown:[],warnings:[]};
+    if(!/[\p{L}\p{N}]/u.test(line))return{plain:line,roman:line,ipa:line,count:0,unknown:[],warnings:[]};
     const arabic=l.backend==='arabic'?prepareArabic(line):null;
     const ipa=engine.textToIpa(arabic?.normalized||line);
-    if(!ipa.trim())return{plain:'['+line+']',roman:'',unknown:[line],warnings:['Engine tidak menghasilkan pengucapan untuk baris ini.'],count:wordCount(line)};
+    if(!ipa.trim())return{plain:'['+line+']',roman:'',ipa:'['+line+']',unknown:[line],warnings:['Engine tidak menghasilkan pengucapan untuk baris ini.'],count:wordCount(line)};
     const mapped=ipaToIndonesian(ipa,{...o,lang});
     const unknown=[...mapped.unknown,...(arabic?.unknown||[])];
     const warnings=[];
@@ -85,8 +87,17 @@ export function createEngine({loadText=fetchText,createJapaneseTokenizer=null}={
     if(arabic?.unknown.length)warnings.push('Bacaan kata Arab tanpa harakat berikut hanya perkiraan: '+arabic.unknown.join(', '));
     if(['fa','he','ur'].includes(lang))warnings.push('Vokal pendek mungkin tidak ditulis; bacaan perlu diperiksa sesuai konteks.');
     const padStart=line.match(/^\s*/)?.[0]||'',padEnd=line.match(/\s*$/)?.[0]||'';
-    return{plain:padStart+mapped.plain.trim()+padEnd,roman:padStart+ipa.trim()+padEnd,unknown,warnings,count:wordCount(line)};
+    return{plain:padStart+mapped.plain.trim()+padEnd,roman:padStart+ipa.trim()+padEnd,ipa:padStart+ipa.trim()+padEnd,unknown,warnings,count:wordCount(line)};
    });
+  }
+  if(o.audience!=='id'){
+   // Mandarin readers can already read Hanzi and standard Hanyu Pinyin.
+   // Do not guess semantic characters from Pinyin-only input.
+   if(lang==='zh'&&o.audience==='zh')return {...result,plain:text};
+   const nativePhones=result.ipa??(l.backend==='church-latin'?churchIPA(result.plain):result.roman);
+   const mapped=renderAudience(nativePhones,o.audience,{...o,hyphen:true,lang});
+   result={...result,plain:mapped.plain,unknown:[...new Set([...(result.unknown||[]),...mapped.unknown])],
+    warnings:(result.warnings||[]).filter(x=>!x.includes('pemetaan Indonesia'))};
   }
   return result;
  }
@@ -97,7 +108,9 @@ export function createEngine({loadText=fetchText,createJapaneseTokenizer=null}={
   const ids=auto?[...new Set(parts.map(p=>p.language).filter(Boolean))]:[normalizeLanguage(id)];
   const lang=ids.length>1?'multi':ids[0]||'en';
   for(const code of ids)if(!LANGUAGE_BY_ID.has(code))throw new Error('Bahasa tidak didukung: '+code);
-  const o={tones:!!opts.tones,hyphen:opts.hyphen!==false,markStress:!!opts.markStress,...opts};
+  const audience=normalizeAudience(opts.audience??'id');
+  const o={audience,tones:!!opts.tones,hyphen:opts.hyphen!==false,markStress:!!opts.markStress,...opts,audience};
+  if(audience!=='id'){o.tones=false;o.custom={}}
   if(opts.mode==='singing'||opts.mode==='lyrics'){o.tones=false;o.markStress=false;if(opts.hyphen===undefined)o.hyphen=false}
   const rows=[];
   // Preserve annotation and separator chunks verbatim; convert actual lyric runs separately.
@@ -109,7 +122,7 @@ export function createEngine({loadText=fetchText,createJapaneseTokenizer=null}={
   const plain=rows.map(x=>x.plain).join(''),roman=rows.map(x=>x.roman).join('');
   // Preserve the backend's additional fields for unannotated input (e.g. Korean phoneticHangul).
   const extra=rows.length===1?rows[0]:{};
-  return{...extra,plain,roman,standard:roman,unknown:[...new Set(rows.flatMap(x=>x.unknown||[]))],warnings:[...new Set(rows.flatMap(x=>x.warnings||[]))],count:rows.reduce((n,x)=>n+(x.count||0),0),language:lang,languages:ids,engine:lang==='multi'?'multi':lang==='zh'&&!/\p{Script=Han}/u.test(lyrics)?'pinyin':getLanguage(lang).backend};
+  return{...extra,plain,roman,standard:roman,unknown:[...new Set(rows.flatMap(x=>x.unknown||[]))],warnings:[...new Set(rows.flatMap(x=>x.warnings||[]))],count:rows.reduce((n,x)=>n+(x.count||0),0),language:lang,languages:ids,audience,engine:lang==='multi'?'multi':lang==='zh'&&!/\p{Script=Han}/u.test(lyrics)?'pinyin':getLanguage(lang).backend};
  }
  return{convertText,prepareLanguage,prepareOffline,isOfflineReady,getOfflineAssets,listLanguages:()=>LANGUAGES,getLanguage,detectLanguage};
 }

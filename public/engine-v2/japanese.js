@@ -1,3 +1,4 @@
+import {kanaSyllableIPA} from './audience.js';
 // Kana conversion after the offline Kuromoji tokenizer provides contextual readings.
 const KANA={
 'あ':'a','い':'i','う':'u','え':'e','お':'o','か':'ka','き':'ki','く':'ku','け':'ke','こ':'ko','が':'ga','ぎ':'gi','ぐ':'gu','げ':'ge','ご':'go','さ':'sa','し':'shi','す':'su','せ':'se','そ':'so','ざ':'za','じ':'ji','ず':'zu','ぜ':'ze','ぞ':'zo','た':'ta','ち':'chi','つ':'tsu','て':'te','と':'to','だ':'da','ぢ':'ji','づ':'zu','で':'de','ど':'do','な':'na','に':'ni','ぬ':'nu','ね':'ne','の':'no','は':'ha','ひ':'hi','ふ':'fu','へ':'he','ほ':'ho','ば':'ba','び':'bi','ぶ':'bu','べ':'be','ぼ':'bo','ぱ':'pa','ぴ':'pi','ぷ':'pu','ぺ':'pe','ぽ':'po','ま':'ma','み':'mi','む':'mu','め':'me','も':'mo','や':'ya','ゆ':'yu','よ':'yo','ら':'ra','り':'ri','る':'ru','れ':'re','ろ':'ro','わ':'wa','ゐ':'i','ゑ':'e','を':'o','ん':'n','ゔ':'vu',
@@ -16,19 +17,19 @@ export function kanaToRoman(input){let k=hiragana(input),out=[],unknown=[],doubl
  return{syllables:out,roman:out.join(''),unknown}
 }
 export function convertJapanese(text,tokenizer,opts={}){
- let plain='',roman='',unknown=[],count=0,lines=text.split('\n');
+ let plain='',roman='',ipa='',unknown=[],count=0,lines=text.split('\n');
  for(let i=0;i<lines.length;i++){
-  let p=[],r=[];
+  let p=[],r=[],sounds=[];
   for(const t of tokenizer.tokenize(lines[i])){
    const original=t.surface_form||'',read=t.pronunciation||t.reading||original;
-   if(!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(original)){p.push({v:original,reading:false});r.push({v:original,reading:false});continue}
-   let k=kanaToRoman(read);if(k.unknown.length){unknown.push(original);p.push({v:'['+original+']',reading:true});r.push({v:'['+original+']',reading:true});continue}
+   if(!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(original)){p.push({v:original,reading:false});r.push({v:original,reading:false});sounds.push({v:original,reading:false});continue}
+   let k=kanaToRoman(read);if(k.unknown.length){unknown.push(original);p.push({v:'['+original+']',reading:true});r.push({v:'['+original+']',reading:true});sounds.push({v:'['+original+']',reading:true});continue}
    // Pronunciation field handles は / へ / を particles and the long vowels correctly.
    let a=k.syllables.map(s=>s.replace(/^sh/,'sy').replace(/^ch/,'c').replace(/^j/,'j').replace(/^fu/,'fu'));
-   p.push({v:a.join(opts.hyphen===false?'':'-'),reading:true});r.push({v:k.roman,reading:true});count+=a.length;
+   p.push({v:a.join(opts.hyphen===false?'':'-'),reading:true});r.push({v:k.roman,reading:true});sounds.push({v:k.syllables.map(kanaSyllableIPA).join('.'),reading:true});count+=a.length;
   }
   const join=a=>a.map((x,j)=>(j&&x.reading&&a[j-1].reading?' ':'')+x.v).join('');
-  plain+=join(p);roman+=join(r);if(i<lines.length-1){plain+='\n';roman+='\n'}
+  plain+=join(p);roman+=join(r);ipa+=join(sounds);if(i<lines.length-1){plain+='\n';roman+='\n';ipa+='\n'}
  }
- return{plain,roman,count,unknown:[...new Set(unknown)],warnings:unknown.length?['Nama atau kanji tanpa bacaan kamus ditandai.']:[]};
+ return{plain,roman,ipa,count,unknown:[...new Set(unknown)],warnings:unknown.length?['Nama atau kanji tanpa bacaan kamus ditandai.']:[]};
 }
